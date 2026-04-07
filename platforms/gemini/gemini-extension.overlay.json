@@ -1,0 +1,8 @@
+{
+  "name": "symbiopowers-orchestrator",
+  "version": "0.1.0",
+  "skills": [
+    "core/skills/git-workflow",
+    "core/skills/validation-aggregator"
+  ]
+}

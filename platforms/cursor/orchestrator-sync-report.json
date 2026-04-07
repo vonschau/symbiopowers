@@ -1,0 +1,16 @@
+{
+  "generated_at": "2026-04-07T06:49:30.704Z",
+  "profile": "B",
+  "gates": [
+    "core/agents/gates/adversarial-document-reviewer.md",
+    "core/agents/gates/feasibility-reviewer.md",
+    "core/agents/gates/product-lens-reviewer.md"
+  ],
+  "pillars": [
+    "core/agents/pillars/quality-architecture-lead.md",
+    "core/agents/pillars/testing-correctness-lead.md",
+    "core/agents/pillars/security-lead.md",
+    "core/agents/pillars/accessibility-lead.md",
+    "core/agents/pillars/documentation-lead.md"
+  ]
+}
