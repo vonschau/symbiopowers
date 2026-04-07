@@ -7,15 +7,21 @@
 - Design spec: [docs/superpowers/specs/2026-04-07-enterprise-orchestrator-plugin-design.md](docs/superpowers/specs/2026-04-07-enterprise-orchestrator-plugin-design.md)
 - Implementation plan: [docs/superpowers/plans/2026-04-07-enterprise-orchestrator-plugin.md](docs/superpowers/plans/2026-04-07-enterprise-orchestrator-plugin.md)
 
-## Sync (after Task 13)
+## Quick start
 
-Orchestrator content will be synced into a target repo with:
+1. `cd scripts && npm install`
+2. From repo root: `node scripts/sync-orchestrator.mjs "$(pwd)"` (or from `scripts/`: `npm run sync`)
+3. Point your IDE/agent at `AGENTS.md` and the skill paths in `orchestrator-manifest.yaml` (`core/skills`, `vendor/superpowers/skills`).
+
+## Sync
+
+Validates that all agent files from the manifest exist and writes `platforms/*/orchestrator-sync-report.json`.
+
+## Tests
 
 ```bash
-node scripts/sync-orchestrator.mjs <repo-root>
+cd scripts && npm test
 ```
-
-(Introduced in plan Task 13; not available until that task is complete.)
 
 ## License
 
