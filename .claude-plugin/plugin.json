@@ -1,7 +1,7 @@
 {
   "name": "symbiopowers",
   "description": "Enterprise orchestration layer for AI coding agents: skills, gate/pillar agents, living knowledge base, and disciplined workflows",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": {
     "name": "SYMBIO",
     "url": "https://github.com/SYMBIO"
