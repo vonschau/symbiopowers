@@ -1,6 +1,6 @@
 # symbiopowers
 
-**symbiopowers** is a multi-IDE enterprise orchestrator: shared skills, sync scripts, and platform adapters so teams can run the same agent workflows across Cursor, VS Code, and other supported IDEs.
+**symbiopowers** is a multi-IDE enterprise orchestrator: shared skills, sync scripts, and platform adapters so teams can run the same agent workflows across **Cursor, Claude Code, Codex, and Gemini CLI** (and compatible environments).
 
 ## Documentation
 
