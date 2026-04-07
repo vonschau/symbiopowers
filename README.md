@@ -1,6 +1,9 @@
 # symbiopowers
 
-**symbiopowers** is an enterprise-oriented orchestration layer for AI coding agents. It provides a complete, self-contained set of **rules** (`AGENTS.md`), a **manifest** (`orchestrator-manifest.yaml`), **skills** under `core/skills/`, **gate and pillar agents** under `core/agents/`, and **hook semantics** — everything needed to enforce disciplined workflows: brainstorm → spec → plan → TDD → execution → review → validation → retrospective.
+**symbiopowers** is an enterprise-oriented orchestration layer for AI coding agents. It does two things:
+
+1. **Orchestrates agent workflows** — rules (`AGENTS.md`), manifest (`orchestrator-manifest.yaml`), skills, gate/pillar agents, and hooks enforce disciplined development: brainstorm → spec → plan → TDD → execution → review → validation → retrospective.
+2. **Builds a living knowledge base** — the `docs/` directory is a continuously maintained project context that any AI agent can read. After every code change, the `context-keeper` agent checks what needs updating.
 
 Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and compatible setups). One repo, one source of truth for how agents behave.
 
@@ -8,7 +11,7 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 
 ## How it works
 
-1. **Session starts** — The agent loads `AGENTS.md` and applies `git-workflow`: creates a prefixed working branch from baseline, or asks whether to continue on the current branch.
+1. **Session starts** — The agent loads `AGENTS.md`, reads `docs/_index.md` for project context, and applies `git-workflow`: creates a prefixed working branch from baseline, or asks whether to continue on the current branch.
 
 2. **Ideas become specs** — `brainstorming` drives Socratic exploration and produces specs under `docs/`. `adversarial-document-reviewer` (gate) stress-tests the spec before planning.
 
@@ -20,7 +23,9 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 
 6. **Validation wall (profile B)** — `validation-aggregator` coordinates pillar reviews (concurrency cap, deduplication, confidence thresholds). Five pillar agents under `core/agents/pillars/`.
 
-7. **Branch completion** — `finishing-a-development-branch` runs the end-of-branch checklist. `verification-before-completion` gates claims with fresh evidence. `compound-retrospective` captures lessons and proposes policy diffs.
+7. **Context update** — After every code change, `context-keeper` (via `post_edit` hook) scans what changed and updates the relevant `docs/` files: architecture, tech-stack, domain glossary, ADRs, etc.
+
+8. **Branch completion** — `finishing-a-development-branch` runs the end-of-branch checklist. `verification-before-completion` gates claims with fresh evidence. `compound-retrospective` captures lessons and proposes policy diffs.
 
 ---
 
@@ -31,13 +36,13 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 | `AGENTS.md` | Root rules: authority links, git + PR workflow, which skills to load |
 | `orchestrator-manifest.yaml` | Single source of truth: baselines, prefixes, profile, limits, thresholds, agent paths |
 | `core/skills/` | All Symbio skills (15 total) |
-| `core/agents/` | Code reviewer, gate agents, pillar agents |
-| `core/hooks/HOOKS.md` | Cross-platform hook intents (pre_write, pre_commit, post_implement) |
+| `core/agents/` | Context keeper, code reviewer, gate agents, pillar agents |
+| `core/hooks/HOOKS.md` | Cross-platform hook intents (pre_write, post_edit, pre_commit, post_implement) |
 | `vendor/superpowers/` | Git subtree of [obra/superpowers](https://github.com/obra/superpowers) — **reference only** |
 | `vendor/bmad/` | Git subtree of [BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD) — **reference only** |
 | `scripts/` | Sync script + tests |
 | `platforms/` | Per-IDE integration notes and sync artifacts |
-| `docs/` | Design specs, plans, checklists |
+| `docs/` | Living knowledge base: architecture, tech-stack, conventions, operations, domain, ADRs, runbooks, specs, plans, solutions |
 
 ---
 
@@ -77,6 +82,12 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 
 ## Agents (`core/agents/`)
 
+### Context maintenance
+
+| Agent | Role |
+|-------|------|
+| `context-keeper` | After every code change (post_edit hook): scans changes, maps to docs/ sections, updates knowledge base |
+
 ### Code reviewer
 
 | Agent | Role |
@@ -110,9 +121,33 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 | **1. Brainstorm & spec** | `brainstorming` → spec under `docs/` → gate: `adversarial-document-reviewer` |
 | **2. Plan** | `writing-plans` → gates: `feasibility-reviewer`, `product-lens-reviewer` |
 | **3. Execute** | `executing-plans` or `subagent-driven-development`; `using-git-worktrees` for isolation; `test-driven-development` |
-| **4. Review** | `requesting-code-review` → `code-reviewer` → `receiving-code-review` |
-| **5. Validate** | `validation-aggregator` → 5 pillar agents (profile B, capped concurrency) |
-| **6. Finish** | `finishing-a-development-branch` → `verification-before-completion` → `compound-retrospective` |
+| **4. Context** | `context-keeper` (post_edit hook) — updates docs/ after every code change |
+| **5. Review** | `requesting-code-review` → `code-reviewer` → `receiving-code-review` |
+| **6. Validate** | `validation-aggregator` → 5 pillar agents (profile B, capped concurrency) |
+| **7. Finish** | `finishing-a-development-branch` → `verification-before-completion` → `compound-retrospective` |
+
+---
+
+## Knowledge base (`docs/`)
+
+The `docs/` directory is a living, continuously maintained knowledge base. Every AI agent reads `docs/_index.md` as its first orientation step. After every code change, `context-keeper` checks what needs updating.
+
+```
+docs/
+├── _index.md                  ← Root entry point (always read first)
+├── architecture/              ← C4 model: context, containers, components, crosscutting, data model
+├── tech-stack/                ← Runtime, frameworks, databases, infrastructure, tooling + gotchas
+├── conventions/               ← Coding standards, testing, git, API design, code review
+├── operations/                ← Integrations, deployment, monitoring, environments
+├── domain/                    ← Glossary, business rules, user journeys
+├── adr/                       ← Architecture Decision Records (MADR 4.0)
+├── runbooks/                  ← Onboarding, debugging, incident response
+├── specs/                     ← Design specs (populated by brainstorming skill)
+├── plans/                     ← Implementation plans (populated by writing-plans skill)
+└── solutions/                 ← Lessons learned (populated by compound-retrospective skill)
+```
+
+**Rules:** Each folder has `_index.md` with one-line descriptions. Max 500 lines per file — shard into folder if larger. Frontmatter tracks `status`, `last_verified`, and `related` links.
 
 ---
 

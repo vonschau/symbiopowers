@@ -33,7 +33,13 @@ vendor:
     - vendor/superpowers
     - vendor/bmad
 
+knowledge_base:
+  root: docs
+  entry_point: docs/_index.md
+  max_lines_per_file: 500
+
 agents:
+  context-keeper: core/agents/context-keeper.md
   code-reviewer: core/agents/code-reviewer.md
   gates:
     - core/agents/gates/adversarial-document-reviewer.md
