@@ -187,16 +187,28 @@ If sync fails with "Missing agent files", ensure every path under `orchestrator-
 
 ## Installation
 
-### Claude Code
+### Claude Code (CLI)
 
 ```bash
 /plugin marketplace add SYMBIO/symbiopowers
 /plugin install symbiopowers
 ```
 
-Or for local development:
+For local development:
 ```bash
 claude --plugin-dir /path/to/symbiopowers
+```
+
+### Claude Code (Desktop App)
+
+The desktop app does not support `/plugin` commands. Install via CLI first — the plugin will then appear in the desktop app under **Customize > Plugins**.
+
+Alternatively, install from CLI in any directory:
+```bash
+claude
+/plugin marketplace add SYMBIO/symbiopowers
+/plugin install symbiopowers
+/exit
 ```
 
 ### Cursor
@@ -220,6 +232,19 @@ ln -s ~/.codex/symbiopowers/skills ~/.agents/skills/symbiopowers
 ```bash
 gemini extensions install https://github.com/SYMBIO/symbiopowers
 ```
+
+## First use
+
+After installation, start a new session in any project. Symbiopowers will:
+
+1. **Detect** that the project hasn't been initialized (no `docs/_index.md`)
+2. **Auto-trigger** the `project-init` skill
+3. **Scaffold** the `docs/` knowledge base directory structure
+4. **Deep-scan** the project — source code, configs, dependencies, APIs, tests, git history
+5. **Populate** every docs file with real, concrete information about the project
+6. **Create/update** the project's `CLAUDE.md` with references to the knowledge base
+
+After initialization, every code change triggers the `context-keeper` agent to check if docs need updating.
 
 ---
 

@@ -7,9 +7,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-# Read using-symbiopowers gateway skill
-using_symbiopowers_content=$(cat "${PLUGIN_ROOT}/skills/using-symbiopowers/SKILL.md" 2>&1 || echo "Error reading using-symbiopowers skill")
-
 # Escape string for JSON embedding using bash parameter substitution.
 escape_for_json() {
     local s="$1"
@@ -21,8 +18,18 @@ escape_for_json() {
     printf '%s' "$s"
 }
 
+# Read using-symbiopowers gateway skill
+using_symbiopowers_content=$(cat "${PLUGIN_ROOT}/skills/using-symbiopowers/SKILL.md" 2>&1 || echo "Error reading using-symbiopowers skill")
 using_symbiopowers_escaped=$(escape_for_json "$using_symbiopowers_content")
-session_context="<EXTREMELY_IMPORTANT>\nYou have symbiopowers.\n\n**Below is the full content of your 'symbiopowers:using-symbiopowers' skill - your introduction to using skills. For all other skills, use the 'Skill' tool:**\n\n${using_symbiopowers_escaped}\n</EXTREMELY_IMPORTANT>"
+
+# Detect if project has been initialized (docs/_index.md exists in CWD)
+init_message=""
+if [ ! -f "docs/_index.md" ]; then
+    init_message="\n\n<CRITICAL>\n**This project has NOT been initialized with symbiopowers yet.**\n\nBEFORE doing ANYTHING else, you MUST invoke the 'symbiopowers:project-init' skill using the Skill tool.\n\nDo not proceed with any other task until initialization is complete. Tell the user: 'I see symbiopowers is installed but this project hasn't been initialized yet. Let me set up the knowledge base first.'\n</CRITICAL>"
+fi
+
+init_escaped=$(escape_for_json "$init_message")
+session_context="<EXTREMELY_IMPORTANT>\nYou have symbiopowers.\n\n**Below is the full content of your 'symbiopowers:using-symbiopowers' skill - your introduction to using skills. For all other skills, use the 'Skill' tool:**\n\n${using_symbiopowers_escaped}\n${init_escaped}\n</EXTREMELY_IMPORTANT>"
 
 # Output context injection as JSON.
 # Cursor: additional_context (snake_case)

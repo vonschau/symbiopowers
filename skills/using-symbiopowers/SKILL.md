@@ -19,6 +19,10 @@ You have **symbiopowers** installed — an enterprise orchestration layer that p
 3. **AGENTS.md / CLAUDE.md** — project-level rules
 4. **Default behavior** — only when nothing above applies
 
+## First-time initialization
+
+If `docs/_index.md` does not exist in the project, the project has **not been initialized**. You MUST invoke `project-init` before doing anything else. This scaffolds the knowledge base and deeply scans the project.
+
 ## How to use skills
 
 Skills are invoked via the **Skill tool**. Each skill lives in `skills/<name>/SKILL.md`.
@@ -26,6 +30,12 @@ Skills are invoked via the **Skill tool**. Each skill lives in `skills/<name>/SK
 **Rule: If you think there is even a 1% chance a skill might apply to the current task, you MUST invoke it.** Do not skip skills to save time. The cost of missing a skill is far higher than the cost of loading one unnecessarily.
 
 ## Available skills
+
+### Setup skills
+
+| Skill | When to use |
+|-------|-------------|
+| `project-init` | **Auto-triggered on first use.** Scaffolds docs/, deep-scans project, populates knowledge base, creates CLAUDE.md. |
 
 ### Workflow skills
 
