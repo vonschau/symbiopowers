@@ -2,6 +2,7 @@
 
 **Status:** Schváleno pro přechod na implementační plán (writing-plans)  
 **Datum:** 2026-04-07  
+**Implementation plan:** `docs/superpowers/plans/2026-04-07-enterprise-orchestrator-plugin.md`  
 **Zdroje:** Výzkumný report (Superpowers, Compound Engineering, BMad, God Mode/Termo), baseline [obra/superpowers](https://github.com/obra/superpowers) (kopie bez GitHub forku, s licenční atribucí)
 
 ## 1. Cíl a rozsah
