@@ -24,8 +24,14 @@ thresholds:
 skills:
   core_paths:
     - core/skills
-  vendor_paths:
-    - vendor/superpowers/skills
+
+# vendor/ contains git subtrees (superpowers, bmad) used as
+# reference and inspiration only — NOT part of the plugin output.
+vendor:
+  purpose: reference-only
+  paths:
+    - vendor/superpowers
+    - vendor/bmad
 
 agents:
   gates:

@@ -18,4 +18,4 @@
 
 - Load skill `core/skills/git-workflow/SKILL.md` at session start.
 - For validation fan-out, load `core/skills/validation-aggregator/SKILL.md`.
-- Prefer vendored Superpowers skills under `vendor/superpowers/skills/` unless this repo overrides them in `core/skills/`.
+- `vendor/` contains git subtrees (superpowers, bmad) as reference/inspiration for developing our own skills and agents. They are NOT loaded or used directly as part of the plugin.
