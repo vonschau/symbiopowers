@@ -1,0 +1,47 @@
+version: 1
+project_name: symbiopowers
+
+baseline_branches:
+  - main
+  - master
+  - test
+
+branch_prefixes:
+  feature: feature/
+  fix: fix/
+  chore: chore/
+  release: release/
+
+profile: B
+
+limits:
+  max_parallel_validators: 6
+
+thresholds:
+  accessibility_recommendation_confidence_min: 0.90
+  accessibility_auto_fix_confidence_min: 0.95
+
+skills:
+  core_paths:
+    - core/skills
+  vendor_paths:
+    - vendor/superpowers/skills
+
+agents:
+  gates:
+    - core/agents/gates/adversarial-document-reviewer.md
+    - core/agents/gates/feasibility-reviewer.md
+    - core/agents/gates/product-lens-reviewer.md
+  pillars:
+    - core/agents/pillars/quality-architecture-lead.md
+    - core/agents/pillars/testing-correctness-lead.md
+    - core/agents/pillars/security-lead.md
+    - core/agents/pillars/accessibility-lead.md
+    - core/agents/pillars/documentation-lead.md
+
+sync:
+  outputs:
+    - platforms/cursor
+    - platforms/claude
+    - platforms/codex
+    - platforms/gemini
