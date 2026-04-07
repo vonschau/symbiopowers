@@ -34,6 +34,7 @@ vendor:
     - vendor/bmad
 
 agents:
+  code-reviewer: core/agents/code-reviewer.md
   gates:
     - core/agents/gates/adversarial-document-reviewer.md
     - core/agents/gates/feasibility-reviewer.md

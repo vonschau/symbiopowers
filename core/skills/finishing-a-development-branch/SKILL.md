@@ -1,0 +1,97 @@
+---
+name: finishing-a-development-branch
+description: |
+  Use when a development branch is complete and ready to merge or submit for final review. Covers end-of-branch verification: tests pass, base branch determined, workflow decided (merge vs PR), execution, and result verification. Triggers a compound-retrospective for lessons learned. Examples: <example>Context: All plan tasks are done, tests pass, PR is in draft. user: "Wrap up this branch" assistant: I'll run the finishing checklist: verify tests, check base branch from manifest, mark the PR ready, and run a compound-retrospective before closing out. <commentary>Structured closeout prevents forgotten steps.</commentary></example> <example>Context: Feature branch is done but user is unsure whether to merge directly. user: "Should I merge or PR this?" assistant: I'll check the git-workflow rules. This repo requires PRs to baseline branches. I'll mark the draft PR ready and note the reviewers. Direct merge is not permitted here. <commentary>Workflow decision follows repo policy, not convenience.</commentary></example>
+---
+
+# Finishing a development branch
+
+## Overview
+
+Branch completion is not just "push and merge." This skill provides a structured checklist for closing out a development branch cleanly: verify all work, choose the right merge path, execute it, and capture lessons.
+
+**Core principle:** A branch is finished when tests pass, the merge path is correct, the result is verified, and lessons are recorded.
+
+**Announce at start:** "I'm using the finishing-a-development-branch skill to close out this branch."
+
+## When to use
+
+- All planned tasks for the branch are implemented and reviewed
+- You are ready to transition from draft PR to ready-for-review or merge
+- A user says "wrap up," "finish this branch," "merge this," or similar
+- You are about to context-switch away from a long-running branch
+
+## Workflow
+
+### 1. Verify tests pass
+
+- Run the project's test suite (`npm test`, `pytest`, `cargo test`, or whatever the repo uses)
+- If tests fail, fix them before proceeding — do not merge with known failures
+- If no test suite exists, note this as a gap in the retrospective
+
+### 2. Determine the base branch
+
+- Check `orchestrator-manifest.yaml` for `baseline_branches` if available
+- Fall back to `git remote show origin` to identify the default branch
+- Confirm the base branch has not diverged significantly — if it has, rebase or merge base into feature branch first
+- Resolve any conflicts before proceeding
+
+### 3. Decide the merge workflow
+
+| Repo policy | Action |
+|-------------|--------|
+| PRs required to baseline (default for Symbio repos) | Mark existing draft PR as ready; if no PR exists, create one |
+| Direct merge permitted | Merge locally and push |
+| Uncertain | Check `git-workflow` skill rules; when in doubt, use a PR |
+
+### 4. Execute the workflow
+
+**If PR path:**
+
+- Ensure PR description summarizes the full scope of changes (not just the last commit)
+- Link to the spec or plan document if one exists
+- Mark the draft PR as ready for review
+- Note required reviewers if repo policy specifies them
+
+**If direct merge:**
+
+- Use `--no-ff` merge to preserve branch history
+- Push immediately after merge
+- Delete the feature branch (remote and local) after successful push
+
+### 5. Verify the result
+
+- Confirm the merge target branch has the expected commits (`git log --oneline -5`)
+- If CI exists, wait for it to pass on the target branch
+- If the merge introduced unexpected changes, investigate before declaring success
+
+### 6. Run compound-retrospective
+
+- Invoke `core/skills/compound-retrospective` to capture lessons from this branch
+- Include: what went well, what blocked progress, review friction points, and process improvements
+- Document in `docs/solutions/` per the retrospective skill's format
+
+## Rules
+
+- **Tests before merge.** No exceptions. If the suite is broken and it is not your fault, document it and escalate — do not merge on top of known failures.
+- **Base branch from config, not assumption.** Never assume `main` is the target. Read the manifest or remote config.
+- **PR is the default.** Unless repo policy explicitly allows direct merge to baseline, use a PR.
+- **Retrospective is not optional.** Every finished branch produces at least a brief retrospective. Short branches get short retrospectives.
+- **Clean up after yourself.** Delete merged feature branches. Stale branches are organizational debt.
+
+## Anti-patterns
+
+- **Merge and move on** — Skipping verification after merge. The merge commit can introduce issues even when both branches were green independently.
+- **Orphaned draft PRs** — Leaving a draft PR open indefinitely after the branch is functionally done. Either finish it or close it with a note.
+- **Skipping the retrospective** — "It was a small change, no lessons." Small changes that went smoothly still confirm that a process works. Small changes that had friction are especially worth documenting.
+- **Force-pushing to resolve conflicts** — Rewriting history on a shared branch instead of merging the base branch in. Coordinate with collaborators before any history rewrite.
+- **Description-free PRs** — Merging with a PR that has no description or just the branch name. Future developers need context for why the change was made.
+
+## Integration
+
+**Pairs with:**
+
+- `core/skills/git-workflow` — branch naming, PR discipline, and baseline rules
+- `core/skills/compound-retrospective` — called during step 6 for lessons learned
+- `core/skills/validation-aggregator` — all validators should have passed before reaching this skill
+- `core/skills/requesting-code-review` — final review request before marking PR ready
