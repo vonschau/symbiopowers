@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-04-07T14:46:15.540Z",
+  "generated_at": "2026-04-07T21:29:23.813Z",
   "profile": "B",
   "gates": [
-    "core/agents/gates/adversarial-document-reviewer.md",
-    "core/agents/gates/feasibility-reviewer.md",
-    "core/agents/gates/product-lens-reviewer.md"
+    "agents/gates/adversarial-document-reviewer.md",
+    "agents/gates/feasibility-reviewer.md",
+    "agents/gates/product-lens-reviewer.md"
   ],
   "pillars": [
-    "core/agents/pillars/quality-architecture-lead.md",
-    "core/agents/pillars/testing-correctness-lead.md",
-    "core/agents/pillars/security-lead.md",
-    "core/agents/pillars/accessibility-lead.md",
-    "core/agents/pillars/documentation-lead.md"
+    "agents/pillars/quality-architecture-lead.md",
+    "agents/pillars/testing-correctness-lead.md",
+    "agents/pillars/security-lead.md",
+    "agents/pillars/accessibility-lead.md",
+    "agents/pillars/documentation-lead.md"
   ]
 }

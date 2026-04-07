@@ -21,7 +21,7 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 
 5. **Review** — `requesting-code-review` dispatches the `code-reviewer` agent with structured context. `receiving-code-review` processes feedback rigorously — no performative responses.
 
-6. **Validation wall (profile B)** — `validation-aggregator` coordinates pillar reviews (concurrency cap, deduplication, confidence thresholds). Five pillar agents under `core/agents/pillars/`.
+6. **Validation wall (profile B)** — `validation-aggregator` coordinates pillar reviews (concurrency cap, deduplication, confidence thresholds). Five pillar agents under `agents/pillars/`.
 
 7. **Context update** — After every code change, `context-keeper` (via `post_edit` hook) scans what changed and updates the relevant `docs/` files: architecture, tech-stack, domain glossary, ADRs, etc.
 
@@ -35,9 +35,9 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 |------|---------|
 | `AGENTS.md` | Root rules: authority links, git + PR workflow, which skills to load |
 | `orchestrator-manifest.yaml` | Single source of truth: baselines, prefixes, profile, limits, thresholds, agent paths |
-| `core/skills/` | All Symbio skills (15 total) |
-| `core/agents/` | Context keeper, code reviewer, gate agents, pillar agents |
-| `core/hooks/HOOKS.md` | Cross-platform hook intents (pre_write, post_edit, pre_commit, post_implement) |
+| `skills/` | All Symbio skills (15 total) |
+| `agents/` | Context keeper, code reviewer, gate agents, pillar agents |
+| `hooks/HOOKS.md` | Cross-platform hook intents (pre_write, post_edit, pre_commit, post_implement) |
 | `vendor/superpowers/` | Git subtree of [obra/superpowers](https://github.com/obra/superpowers) — **reference only** |
 | `vendor/bmad/` | Git subtree of [BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD) — **reference only** |
 | `scripts/` | Sync script + tests |
@@ -46,7 +46,7 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 
 ---
 
-## Skills (`core/skills/`)
+## Skills (`skills/`)
 
 ### Workflow skills
 
@@ -80,7 +80,7 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 
 ---
 
-## Agents (`core/agents/`)
+## Agents (`agents/`)
 
 ### Context maintenance
 
@@ -185,23 +185,41 @@ If sync fails with "Missing agent files", ensure every path under `orchestrator-
 
 ---
 
-## Installation by platform
-
-### Cursor
-
-See [platforms/cursor/README.md](platforms/cursor/README.md). Point project rules at `AGENTS.md` and `core/skills/`.
+## Installation
 
 ### Claude Code
 
-See [platforms/claude/README.md](platforms/claude/README.md). Configure plugin metadata to load `core/skills/`.
+```bash
+/plugin marketplace add SYMBIO/symbiopowers
+/plugin install symbiopowers
+```
+
+Or for local development:
+```bash
+claude --plugin-dir /path/to/symbiopowers
+```
+
+### Cursor
+
+Install from the Cursor plugin marketplace, or add manually:
+
+```bash
+# In your project root
+git clone https://github.com/SYMBIO/symbiopowers.git .cursor/plugins/symbiopowers
+```
 
 ### Codex
 
-See [platforms/codex/README.md](platforms/codex/README.md). Set up `core/skills/` paths per Codex plugin docs.
+```bash
+git clone https://github.com/SYMBIO/symbiopowers.git ~/.codex/symbiopowers
+ln -s ~/.codex/symbiopowers/skills ~/.agents/skills/symbiopowers
+```
 
 ### Gemini CLI
 
-See [platforms/gemini/README.md](platforms/gemini/README.md). Use extension overlay pointing to `core/skills/`.
+```bash
+gemini extensions install https://github.com/SYMBIO/symbiopowers
+```
 
 ---
 
@@ -218,7 +236,7 @@ See [platforms/gemini/README.md](platforms/gemini/README.md). Use extension over
 ## Contributing
 
 1. Use the git workflow from `AGENTS.md` (feature/fix/chore/release branches, PRs).
-2. For new skills, follow patterns in existing `core/skills/*/SKILL.md`.
+2. For new skills, follow patterns in existing `skills/*/SKILL.md`.
 3. After changing `orchestrator-manifest.yaml`, run sync and tests.
 4. Consult `vendor/superpowers/` and `vendor/bmad/` for inspiration, but write original content.
 

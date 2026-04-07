@@ -23,7 +23,7 @@ thresholds:
 
 skills:
   core_paths:
-    - core/skills
+    - skills
 
 # vendor/ contains git subtrees (superpowers, bmad) used as
 # reference and inspiration only — NOT part of the plugin output.
@@ -39,18 +39,18 @@ knowledge_base:
   max_lines_per_file: 500
 
 agents:
-  context-keeper: core/agents/context-keeper.md
-  code-reviewer: core/agents/code-reviewer.md
+  context-keeper: agents/context-keeper.md
+  code-reviewer: agents/code-reviewer.md
   gates:
-    - core/agents/gates/adversarial-document-reviewer.md
-    - core/agents/gates/feasibility-reviewer.md
-    - core/agents/gates/product-lens-reviewer.md
+    - agents/gates/adversarial-document-reviewer.md
+    - agents/gates/feasibility-reviewer.md
+    - agents/gates/product-lens-reviewer.md
   pillars:
-    - core/agents/pillars/quality-architecture-lead.md
-    - core/agents/pillars/testing-correctness-lead.md
-    - core/agents/pillars/security-lead.md
-    - core/agents/pillars/accessibility-lead.md
-    - core/agents/pillars/documentation-lead.md
+    - agents/pillars/quality-architecture-lead.md
+    - agents/pillars/testing-correctness-lead.md
+    - agents/pillars/security-lead.md
+    - agents/pillars/accessibility-lead.md
+    - agents/pillars/documentation-lead.md
 
 sync:
   outputs:
