@@ -33,15 +33,20 @@ else
     content="You have symbiopowers installed.\n\n${using_escaped}"
 fi
 
-# Try ALL output channels to work around the plugin hook bug.
-# - systemMessage: reportedly works for SessionStart even when additionalContext doesn't
-# - additionalContext: the standard channel (works in native settings, broken in plugins)
-# Both are set to maximize the chance of reaching the model.
+# Try ALL output channels to work around platform differences.
+# - Cursor: uses additional_context
+# - Claude Code: systemMessage + additionalContext (workaround for plugin hook bug #16538)
+# - Codex: additionalContext in hookSpecificOutput (same as Claude Code)
+# - Fallback: plain text stdout (Codex also reads this as developer context)
 if [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
   printf '{\n  "additional_context": "%s"\n}\n' "$content"
 elif [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && [ -z "${COPILOT_CLI:-}" ]; then
   printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "systemMessage": "%s",\n    "additionalContext": "%s"\n  }\n}\n' "$content" "$content"
+elif [ -n "${CODEX_PLUGIN_ROOT:-}" ] || [ -n "${CODEX_SESSION_ID:-}" ]; then
+  # Codex: plain text stdout is added as developer context
+  printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$content"
 else
+  # Generic fallback — works for Codex and other tools
   printf '{\n  "additionalContext": "%s"\n}\n' "$content"
 fi
 
