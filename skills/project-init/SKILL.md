@@ -185,70 +185,46 @@ ln -sf CLAUDE.md AGENTS.md
 
 ### Required CLAUDE.md content
 
-The generated CLAUDE.md MUST contain the following sections **verbatim** (fill in the placeholders from Phase 2 findings). This is the enforcement mechanism — without it, agents will ignore the workflow.
+The generated CLAUDE.md MUST be **short, imperative, and front-loaded with rules**. Research shows CLAUDE.md under 150 lines with imperative language achieves 94% compliance — long, descriptive documents get ignored. Fill in all `<placeholders>` from Phase 2 findings.
 
 ```markdown
-# <Project Name> — Agent Rules
+# <Project Name>
 
-## Knowledge base (mandatory)
+## Commands
+<build command> — build
+<test command> — run tests
+<lint command> — lint
+<dev command> — start dev server
 
-- **Entry point:** Always read `docs/_index.md` first — it is the map of the entire project context.
-- **Before any task:** Read `docs/_index.md`, then the relevant section `_index.md` files for the area you will be working in.
-- **After every code change:** Check whether `docs/` needs updating. Update if the change affects architecture, tech stack, conventions, integrations, domain terms, or API design.
-- **File size limit:** No doc file exceeds 500 lines. When a file outgrows the limit, shard it into a folder with `_index.md` + section files.
+## Rules — NEVER break these
 
-## Mandatory workflow
+- NEVER edit files without creating a branch first. Branch prefixes: `feature/`, `fix/`, `chore/`, `release/`.
+- NEVER commit to main, master, or test directly.
+- NEVER write production code without a failing test first (TDD: red → green → refactor).
+- NEVER claim a task is done without running tests and verifying the result.
+- ALWAYS read `docs/_index.md` before starting work — it maps the entire project.
+- ALWAYS create a draft PR after your first commit on a working branch.
+- AFTER every code change, check if `docs/` needs updating.
 
-Follow this workflow for EVERY task. Do not skip steps. Do not jump straight to coding.
+## Workflow — follow for every task
 
-### 1. Session start
-- Read `docs/_index.md` to orient yourself.
-- Determine the current git branch. If on a baseline branch (main, master, test), create a new feature/fix/chore branch. If on a working branch, ask the user whether to continue or create a new one.
-- Use branch prefixes: `feature/`, `fix/`, `chore/`, `release/`.
+1. **Orient:** Read `docs/_index.md`. Check current branch. Create a working branch if on main/master/test.
+2. **Clarify:** If requirements are unclear or this is a new feature, ask questions first. Do not assume.
+3. **Plan:** Before writing code, state what files you will change, what tests you will write, and in what order. For complex tasks, write the plan to `docs/plans/`.
+4. **Test first:** Write a failing test. Watch it fail. Write the minimal code to pass. Refactor.
+5. **Commit often:** Small commits with descriptive messages. Open a draft PR after the first commit.
+6. **Verify:** Run tests. Check the build. Only then say "done".
+7. **Update docs:** If you changed architecture, APIs, integrations, or conventions — update `docs/`.
 
-### 2. Understand the task
-- For new features or unclear requirements: use the `brainstorming` skill — explore the problem, ask clarifying questions, propose approaches, produce a spec under `docs/specs/`.
-- For bug fixes: use the `systematic-debugging` skill — reproduce, isolate, find root cause before fixing.
-- For simple, well-defined changes: proceed to planning.
+## Conventions
 
-### 3. Plan before coding
-- Use the `writing-plans` skill to decompose the spec into bite-sized tasks with file maps.
-- Each task should be 2-5 minutes of work, specifying which files to change and what tests to write.
-- Plans go under `docs/plans/`.
-
-### 4. Execute with TDD
-- Use the `test-driven-development` skill: write a failing test FIRST, then make it pass, then refactor.
-- No production code without a failing test.
-- For complex plans with multiple tasks, use `executing-plans` (single session) or `subagent-driven-development` (parallel subagents).
-
-### 5. Review
-- Use `requesting-code-review` to dispatch a review with structured context.
-- Process feedback with `receiving-code-review` — no performative responses, evaluate technically.
-
-### 6. Verify and finish
-- Use `verification-before-completion` before claiming any task is done — run tests, verify with fresh evidence.
-- Use `finishing-a-development-branch` for end-of-branch checklist.
-- After each commit: if no PR exists, open a draft PR. When done, mark PR ready for review.
-
-### 7. Update knowledge base
-- After every code change, check if `docs/` needs updating (architecture, tech-stack, conventions, integrations, domain terms).
-
-## Project commands
-
-| Command | Purpose |
-|---------|---------|
-| `<build command>` | Build the project |
-| `<test command>` | Run tests |
-| `<lint command>` | Lint code |
-| `<format command>` | Format code |
-| `<dev command>` | Start development server |
-
-## Key conventions
-
-<List the top 5-7 conventions discovered in Phase 2: naming patterns, file structure, import ordering, testing approach, error handling patterns, etc. Use imperative language: "Always use...", "Never...", "Prefer...">
+<List 5-7 conventions in imperative form. Example:>
+<- Always use `@/*` path alias for imports from `src/`.>
+<- Styled-components definitions go in `src/style/`.>
+<- All UI text is Czech (`lang="cs"`).>
 ```
 
-Fill in ALL placeholders with real values from Phase 2. Remove any commands that don't exist. Add project-specific conventions.
+Fill in ALL placeholders with real values from Phase 2. Remove any commands that don't exist. The entire CLAUDE.md should be **under 80 lines**.
 
 ## Completion checklist
 
