@@ -65,7 +65,7 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 | Skill | Role |
 |-------|------|
 | `test-driven-development` | RED → GREEN → REFACTOR; no production code without failing test |
-| `systematic-debugging` | Phase 1: reproduce/isolate/evidence; Phase 2: root cause → minimal fix |
+| `debugging` | Phase 1: reproduce/isolate/evidence; Phase 2: root cause → minimal fix |
 | `verification-before-completion` | Gate: identify → run → read → verify → only then claim done |
 | `requesting-code-review` | Dispatch reviewer with structured context packet |
 | `receiving-code-review` | Process feedback rigorously; restate → check → evaluate → implement |

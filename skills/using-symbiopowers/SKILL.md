@@ -54,7 +54,7 @@ Skills are invoked via the **Skill tool**. Each skill lives in `skills/<name>/SK
 | Skill | When to use |
 |-------|-------------|
 | `test-driven-development` | Writing new functionality — RED → GREEN → REFACTOR. |
-| `systematic-debugging` | A bug needs investigation — reproduce → isolate → root cause → fix. |
+| `debugging` | A bug needs investigation — reproduce → isolate → root cause → fix. |
 | `verification-before-completion` | Before claiming any task is "done" — verify with fresh evidence. |
 | `requesting-code-review` | Code is ready for review — dispatch reviewer with structured context. |
 | `receiving-code-review` | Review feedback received — process rigorously, no performative responses. |
@@ -96,7 +96,7 @@ After every code change, `context-keeper` checks whether docs need updating. Thi
 |--------|-----------------------|
 | Writing code without a plan | `writing-plans` or `brainstorming` |
 | Writing code without tests first | `test-driven-development` |
-| "Quick fix" for a bug without understanding it | `systematic-debugging` |
+| "Quick fix" for a bug without understanding it | `debugging` |
 | Claiming "done" without running verification | `verification-before-completion` |
 | Committing directly to main/master | `git-workflow` |
 | Merging without review | `requesting-code-review` |

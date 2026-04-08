@@ -23,7 +23,7 @@ description: |
 
 ## When NOT to use
 
-- Bug fixes with clear reproduction steps (use `systematic-debugging`)
+- Bug fixes with clear reproduction steps (use `debugging`)
 - Trivial changes (typo fixes, config tweaks)
 - Work that already has an approved spec
 
