@@ -105,9 +105,9 @@ After every code change, `context-keeper` checks whether docs need updating. Thi
 
 ## Platform tool mapping
 
-| Concept | Claude Code | Cursor | Gemini CLI |
-|---------|-------------|--------|------------|
-| Invoke skill | `Skill` tool | `Skill` tool | `/skill` command |
-| Track tasks | `TodoWrite` tool | `TodoWrite` tool | manual tracking |
-| Subagent | `Agent` tool | `Agent` tool | not available |
-| Read file | `Read` tool | `Read` tool | `Read` tool |
+| Concept | Claude Code | Cursor | Codex | Gemini CLI |
+|---------|-------------|--------|-------|------------|
+| Invoke skill | `Skill` tool | `Skill` tool | `Skill` tool | `/skill` command |
+| Track tasks | `TodoWrite` tool | `TodoWrite` tool | `TodoWrite` tool | manual tracking |
+| Subagent | `Agent` tool | `Agent` tool | `Agent` tool | not available |
+| Read file | `Read` tool | `Read` tool | `Read` tool | `Read` tool |

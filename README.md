@@ -218,11 +218,47 @@ Install from the Cursor plugin marketplace, or add manually:
 git clone https://github.com/SYMBIO/symbiopowers.git .cursor/plugins/symbiopowers
 ```
 
-### Codex
+### Codex (Desktop App)
+
+**Option A — Workspace plugin (per-repo):**
+
+Create a marketplace file in your project and point it to the plugin:
 
 ```bash
-git clone https://github.com/SYMBIO/symbiopowers.git ~/.codex/symbiopowers
-ln -s ~/.codex/symbiopowers/skills ~/.agents/skills/symbiopowers
+# In your project root
+mkdir -p .agents/plugins
+cat > .agents/plugins/marketplace.json << 'EOF'
+{
+  "name": "symbiopowers-marketplace",
+  "plugins": [
+    {
+      "name": "symbiopowers",
+      "source": {
+        "source": "local",
+        "path": "./plugins/symbiopowers"
+      },
+      "policy": {
+        "installation": "AVAILABLE"
+      }
+    }
+  ]
+}
+EOF
+git clone https://github.com/SYMBIO/symbiopowers.git plugins/symbiopowers
+```
+
+**Option B — User-level plugin (all repos):**
+
+```bash
+git clone https://github.com/SYMBIO/symbiopowers.git ~/.codex/plugins/symbiopowers
+mkdir -p ~/.agents/plugins
+# Add to ~/.agents/plugins/marketplace.json
+```
+
+After installation, copy the hooks config to your project:
+```bash
+mkdir -p .codex
+cp plugins/symbiopowers/hooks/hooks-codex.json .codex/hooks.json
 ```
 
 ### Gemini CLI

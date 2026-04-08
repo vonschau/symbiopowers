@@ -272,11 +272,64 @@ Create `.claude/settings.json` in the project root. This registers hooks that en
 
 If Cursor is detected (`.cursor/` or `.cursor-plugin/` directory exists), also create `.cursor/rules/symbiopowers.mdc` with a rule that references the CLAUDE.md workflow and points to the knowledge base.
 
+Also create `.codex/hooks.json` for Codex support. Codex uses the same event names as Claude Code:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CODEX_PLUGIN_ROOT/hooks/session-start\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CODEX_PLUGIN_ROOT/hooks/evaluate-skills\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CODEX_PLUGIN_ROOT/hooks/guard-baseline\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+**Note:** Codex timeouts are in seconds (not milliseconds). Codex reads hooks from `.codex/hooks.json` at the repo level.
+
 This ensures:
 - **Every user message** triggers a skill evaluation checklist before the agent responds
 - **git commit/push on main/master/test** is deterministically blocked (exit code 2)
 
-**Note on Cursor hooks:** Cursor uses different event names than Claude Code. The plugin's `hooks-cursor.json` maps correctly: `sessionStart`, `beforeSubmitPrompt` (not `UserPromptSubmit`), and `preToolUse`.
+**Platform hook event mapping:**
+
+| Event | Claude Code | Cursor | Codex |
+|-------|-------------|--------|-------|
+| Session start | `SessionStart` | `sessionStart` | `SessionStart` |
+| User prompt | `UserPromptSubmit` | `beforeSubmitPrompt` | `UserPromptSubmit` |
+| Before tool | `PreToolUse` | `preToolUse` | `PreToolUse` |
 
 ## Phase R: Refresh mode (when docs/_index.md already exists)
 
@@ -308,7 +361,8 @@ Run the same Phase 2 scan steps. Compare findings against what's already documen
 ### R4: Verify settings
 
 1. Check `.claude/settings.json` exists and contains the UserPromptSubmit and PreToolUse hooks per Phase 4b. If missing or outdated, create/update it.
-2. Check `.cursor/rules/` or equivalent Cursor config exists if this is also a Cursor project. If `.cursor-plugin` or `.cursor` directory exists, ensure rules are consistent.
+2. Check `.codex/hooks.json` exists with SessionStart, UserPromptSubmit, and PreToolUse hooks. If missing or outdated, create/update it.
+3. Check `.cursor/rules/` or equivalent Cursor config exists if this is also a Cursor project. If `.cursor-plugin` or `.cursor` directory exists, ensure rules are consistent.
 
 ### R5: Report
 
