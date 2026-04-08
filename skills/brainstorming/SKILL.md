@@ -39,10 +39,11 @@ Do NOT brainstorm on a baseline branch. Specs are code — they follow the same 
 
 ### Phase 1: Context gathering
 
-1. **Check inputs.** Read `docs/inputs/` — it may contain user-provided briefs, reference materials, screenshots, or assets relevant to this task. These are the user's raw materials that should inform the exploration.
-2. **Read the landscape.** Scan relevant existing code, docs, and specs. Understand what already exists before proposing anything new.
-3. **Identify stakeholders and constraints.** Who uses this? What systems does it touch? What are the non-functional requirements (performance, security, accessibility)?
-4. **Map the edges.** What are the boundary conditions, failure modes, and integration points?
+1. **Read the landscape.** Scan relevant existing code, docs, and specs. Understand what already exists before proposing anything new.
+2. **Identify stakeholders and constraints.** Who uses this? What systems does it touch? What are the non-functional requirements (performance, security, accessibility)?
+3. **Map the edges.** What are the boundary conditions, failure modes, and integration points?
+
+> **Note:** `docs/inputs/` contains user-provided materials. Only read specific files from it when the user explicitly points you to them.
 
 ### Phase 2: Socratic questioning
 

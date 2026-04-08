@@ -28,9 +28,8 @@ description: |
 
 ## Workflow
 
-### Step 1: Read the spec and inputs
+### Step 1: Read the spec thoroughly
 
-- Check `docs/inputs/` for user-provided reference materials, briefs, or assets relevant to this plan
 - Identify all deliverables (files, APIs, migrations, tests, docs)
 - Note dependencies between deliverables
 - Flag anything the spec leaves ambiguous — resolve with the user now, not during execution
