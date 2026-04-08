@@ -1,23 +1,32 @@
 ---
 name: project-init
 description: |
-  First-time initialization of the symbiopowers knowledge base for a project. Triggered automatically when session-start detects no docs/_index.md. Scaffolds the full docs/ directory tree, deep-scans the project to discover its tech stack, architecture, and conventions, then populates every doc file with real project data. Examples: <example>Context: New project with no docs/ directory. user: "Initialize symbiopowers" assistant: I'll scaffold the docs/ structure, scan your codebase, and populate the knowledge base with everything I discover. <commentary>Full init from scratch — all four phases run sequentially.</commentary></example> <example>Context: session-start hook detected missing docs/_index.md. assistant: This project hasn't been initialized yet. Running project-init to build the knowledge base. <commentary>Automatic trigger — no user prompt needed.</commentary></example>
+  Initialize or refresh the symbiopowers knowledge base for a project. Runs in two modes: (1) Full init when docs/_index.md is missing — scaffolds the directory tree, deep-scans the project, populates every doc file. (2) Refresh when docs/ already exists — audits for gaps, updates stale content, ensures settings and CLAUDE.md are current. Idempotent — safe to run repeatedly. Examples: <example>Context: New project with no docs/ directory. user: "Initialize symbiopowers" assistant: I'll scaffold the docs/ structure, scan your codebase, and populate the knowledge base with everything I discover. <commentary>Full init from scratch — all phases run sequentially.</commentary></example> <example>Context: Project already initialized, user wants to update. user: "/project-init" assistant: Knowledge base exists. I'll audit for gaps, sync with codebase changes, and ensure settings are current. <commentary>Refresh mode — incremental, not destructive.</commentary></example>
 ---
 
 # Project init
 
 ## Overview
 
-**Purpose:** Bootstrap the entire symbiopowers knowledge base for a project that has never been initialized. After this skill completes, every subsequent session starts with a rich, accurate `docs/_index.md` that maps the project.
+**Purpose:** Bootstrap or refresh the symbiopowers knowledge base. On first run, it creates everything from scratch. On subsequent runs, it audits, fills gaps, and ensures settings stay in sync with the plugin.
 
 **Core principle:** Discover first, write second. Every doc file must contain real, concrete information about THIS project — never placeholder text or generic templates.
 
-**Announce at start:** "This project hasn't been initialized with symbiopowers yet. I'm running project-init to build the knowledge base."
+**Announce at start:**
+- First init: "This project hasn't been initialized with symbiopowers yet. I'm running project-init to build the knowledge base."
+- Refresh: "Knowledge base exists. I'm auditing for gaps and ensuring settings are current."
 
 ## When this runs
 
 - Automatically: session-start hook detects no `docs/_index.md`
-- Manually: user requests initialization
+- Manually: user requests initialization or refresh
+- Re-run: user explicitly invokes `/project-init` on an already-initialized project
+
+## Mode detection
+
+Check for `docs/_index.md`:
+- **Missing** → Full init (Phase 1–5)
+- **Exists** → Refresh mode (Phase R)
 
 ## Phase 1: Scaffold docs/ structure
 
@@ -265,6 +274,56 @@ This ensures:
 - **Every user message** triggers a skill evaluation checklist before the agent responds
 - **git commit/push on main/master/test** is deterministically blocked (exit code 2)
 
+## Phase R: Refresh mode (when docs/_index.md already exists)
+
+When the knowledge base already exists, do NOT re-scaffold from scratch. Instead, audit and update incrementally.
+
+### R1: Audit docs/ structure
+
+Compare the existing `docs/` tree against the Phase 1 template. For every missing directory or file:
+- Create it
+- Populate it using the same rules as Phase 3
+
+For every existing file:
+- Check if content is just a TODO marker or empty — if so, attempt to populate from current codebase
+- Check `last_verified` date — if older than 30 days, re-verify content against codebase and update the date
+
+Do NOT overwrite existing content that has been manually curated. Only fill gaps and fix stale data.
+
+### R2: Re-scan the project
+
+Run the same Phase 2 scan steps. Compare findings against what's already documented in `docs/`. Update docs where the codebase has diverged (e.g., new dependencies, changed commands, new directories).
+
+### R3: Verify CLAUDE.md / AGENTS.md
+
+1. Check `CLAUDE.md` exists in project root. If missing, create it per Phase 4 rules.
+2. If it exists, verify it contains the symbiopowers workflow section (Commands, Rules, Workflow, Conventions). If the section is missing or outdated, update it.
+3. Check `AGENTS.md` is a symlink to `CLAUDE.md`. If missing or broken, recreate: `ln -sf CLAUDE.md AGENTS.md`.
+4. Verify commands listed in CLAUDE.md still work (e.g., build, test, lint commands match package.json scripts).
+
+### R4: Verify settings
+
+1. Check `.claude/settings.json` exists and contains the UserPromptSubmit and PreToolUse hooks per Phase 4b. If missing or outdated, create/update it.
+2. Check `.cursor/rules/` or equivalent Cursor config exists if this is also a Cursor project. If `.cursor-plugin` or `.cursor` directory exists, ensure rules are consistent.
+
+### R5: Report
+
+Summarize what was found and what was updated:
+- Files created (newly missing from template)
+- Files updated (stale content refreshed)
+- Settings created or updated
+- CLAUDE.md changes
+- "No changes needed" if everything is current
+
+### R6: Commit (if changes were made)
+
+If any files were created or updated:
+1. Create a branch: `git checkout -b chore/symbiopowers-refresh` (or use the current working branch if already on one)
+2. Commit with message: `chore: refresh symbiopowers knowledge base`
+3. Create or update a draft PR
+
+If no changes were needed, skip this step entirely.
+
 ## Completion checklist
 
 Before finishing, verify:
@@ -291,9 +350,9 @@ Initialization MUST happen on its own branch with a clean PR:
 
 1. **Never write generic content.** Every sentence must be traceable to something found in Phase 2.
 2. **Run the full scan.** Do not skip Phase 2 steps even if the project looks simple.
-3. **Own branch, own PR.** Init goes in `feature/symbiopowers-init`, never on baseline.
-4. **Respect existing docs.** If the project already has documentation, incorporate it rather than replacing it.
-5. **This skill runs once per project.** Subsequent maintenance is handled by `context-keeper`.
+3. **Own branch, own PR.** Init goes in `feature/symbiopowers-init`, never on baseline. Refresh uses `chore/symbiopowers-refresh` or the current working branch.
+4. **Respect existing docs.** If the project already has documentation, incorporate it rather than replacing it. In refresh mode, never overwrite curated content — only fill gaps.
+5. **Idempotent.** This skill is safe to run multiple times. First run does full init; subsequent runs audit and fill gaps. Never destructive.
 6. **Return to user's task.** After initialization, switch to baseline and proceed with whatever the user originally asked.
 
 ## Anti-patterns
@@ -308,6 +367,7 @@ Initialization MUST happen on its own branch with a clean PR:
 
 **Receives from:**
 - `session-start` hook — automatic trigger when `docs/_index.md` is missing
+- User — manual trigger via `/project-init` for refresh
 
 **Feeds into:**
 - `context-keeper` agent — takes over ongoing maintenance of docs/
