@@ -115,15 +115,53 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 
 ## The full workflow
 
-| Phase | Skills & agents |
-|-------|-----------------|
-| **1. Brainstorm & spec** | `brainstorming` → spec under `docs/` → gate: `adversarial-document-reviewer` |
-| **2. Plan** | `writing-plans` → gates: `feasibility-reviewer`, `product-lens-reviewer` |
-| **3. Execute** | `executing-plans` or `subagent-driven-development`; `using-git-worktrees` for isolation; `test-driven-development` |
-| **4. Context** | `context-keeper` (post_edit hook) — updates docs/ after every code change |
-| **5. Review** | `requesting-code-review` → `code-reviewer` → `receiving-code-review` |
-| **6. Validate** | `validation-aggregator` → 5 pillar agents (profile B, capped concurrency) |
-| **7. Finish** | `finishing-a-development-branch` → `verification-before-completion` → `compound-retrospective` |
+```mermaid
+flowchart TD
+    START([New task]) --> BRANCH[git-workflow<br/>Create working branch]
+    BRANCH --> BRAINSTORM[brainstorming<br/>Socratic exploration → spec]
+    BRAINSTORM --> GATE1{adversarial-document-reviewer<br/>Spec gate}
+    GATE1 -- fail --> BRAINSTORM
+    GATE1 -- pass --> PLAN[writing-plans<br/>Decompose into tasks]
+    PLAN --> GATE2{feasibility-reviewer<br/>+ product-lens-reviewer}
+    GATE2 -- fail --> PLAN
+    GATE2 -- pass --> EXEC
+
+    subgraph EXEC [Execute]
+        direction TB
+        TDD[test-driven-development<br/>RED → GREEN → REFACTOR]
+        EP[executing-plans<br/>or subagent-driven-development]
+        WT[using-git-worktrees<br/>Parallel isolation]
+        EP --> TDD
+        WT -.-> EP
+    end
+
+    EXEC --> CTX[context-keeper<br/>Update docs/ after changes]
+    CTX --> REVIEW[requesting-code-review<br/>→ code-reviewer<br/>→ receiving-code-review]
+
+    REVIEW --> VALIDATE
+
+    subgraph VALIDATE [Validation wall]
+        direction TB
+        VA[validation-aggregator]
+        QA[quality-architecture]
+        TC[testing-correctness]
+        SEC[security]
+        A11Y[accessibility]
+        DOC[documentation]
+        VA --> QA & TC & SEC & A11Y & DOC
+    end
+
+    VALIDATE --> VERIFY[verification-before-completion<br/>Evidence gate]
+    VERIFY --> FINISH[finishing-a-development-branch<br/>Tests → PR ready → merge]
+    FINISH --> RETRO[compound-retrospective<br/>Lessons → docs/solutions/]
+    RETRO --> DONE([Done])
+
+    style START fill:#4CAF50,color:#fff
+    style DONE fill:#4CAF50,color:#fff
+    style GATE1 fill:#FF9800,color:#fff
+    style GATE2 fill:#FF9800,color:#fff
+    style VERIFY fill:#FF9800,color:#fff
+```
 
 ---
 
