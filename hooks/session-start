@@ -18,21 +18,23 @@ escape_for_json() {
     printf '%s' "$s"
 }
 
-# Read using-symbiopowers gateway skill
-using_symbiopowers_content=$(cat "${PLUGIN_ROOT}/skills/using-symbiopowers/SKILL.md" 2>&1 || echo "Error reading using-symbiopowers skill")
-using_symbiopowers_escaped=$(escape_for_json "$using_symbiopowers_content")
-
 # Detect if project has been initialized (docs/_index.md exists in CWD)
-init_block=""
 if [ ! -f "docs/_index.md" ]; then
-    # Read the full project-init skill and inject it directly
+    # === UNINITIALIZED PROJECT ===
+    # Inject ONLY the init instructions — no gateway skill, no distractions.
+    # The init block must be the FIRST and ONLY thing the agent sees.
     project_init_content=$(cat "${PLUGIN_ROOT}/skills/project-init/SKILL.md" 2>&1 || echo "Error reading project-init skill")
     project_init_escaped=$(escape_for_json "$project_init_content")
 
-    init_block="\n\n## MANDATORY INITIALIZATION — READ THIS BEFORE ANYTHING ELSE\n\nThis project has NOT been initialized with symbiopowers. The file docs/_index.md does not exist.\n\n### What you MUST do RIGHT NOW:\n\n1. Tell the user: 'Symbiopowers is installed but this project has not been initialized yet. I will set up the knowledge base first, then we can proceed with your request.'\n2. Remember the user's original request — you will return to it AFTER initialization.\n3. Create branch feature/symbiopowers-init from the current baseline branch.\n4. Follow ALL instructions from the project-init skill below to scaffold and populate the knowledge base.\n5. Commit all changes, create a draft PR for the initialization.\n6. Switch back to the baseline branch.\n7. ONLY THEN proceed with the user's original request.\n\n### RULES:\n- Do NOT skip initialization. Do NOT go straight to the user's task.\n- Do NOT ask the user whether to initialize — just do it. It is mandatory.\n- Do NOT do a shallow scan — thoroughly read the codebase, configs, dependencies.\n- The initialization must produce REAL content, not templates or placeholders.\n\n### Full project-init skill instructions:\n\n${project_init_escaped}"
-fi
+    session_context="<EXTREMELY_IMPORTANT>\nYOU MUST READ AND FOLLOW THESE INSTRUCTIONS BEFORE DOING ANYTHING ELSE.\n\nThis project has the symbiopowers plugin installed but has NOT been initialized yet (docs/_index.md does not exist).\n\n## YOUR FIRST ACTION — NON-NEGOTIABLE\n\n1. Tell the user: \"Symbiopowers is installed but this project hasn't been initialized yet. I'll set up the knowledge base first, then proceed with your request.\"\n2. Remember the user's original request — you WILL return to it after initialization.\n3. Follow the project-init skill instructions below IN FULL.\n4. Do NOT skip to the user's task. Do NOT ask whether to initialize. Just do it.\n\nThis takes priority over the user's request. The user's task will be handled AFTER initialization completes.\n\n## Project-init skill instructions:\n\n${project_init_escaped}\n</EXTREMELY_IMPORTANT>"
+else
+    # === INITIALIZED PROJECT ===
+    # Inject the full gateway skill as normal.
+    using_symbiopowers_content=$(cat "${PLUGIN_ROOT}/skills/using-symbiopowers/SKILL.md" 2>&1 || echo "Error reading using-symbiopowers skill")
+    using_symbiopowers_escaped=$(escape_for_json "$using_symbiopowers_content")
 
-session_context="<EXTREMELY_IMPORTANT>\nYou have symbiopowers — an enterprise orchestration layer for AI coding agents.\n\n${using_symbiopowers_escaped}\n${init_block}\n</EXTREMELY_IMPORTANT>"
+    session_context="<EXTREMELY_IMPORTANT>\nYou have symbiopowers.\n\n**Below is the full content of your 'symbiopowers:using-symbiopowers' skill - your introduction to using skills. For all other skills, use the 'Skill' tool:**\n\n${using_symbiopowers_escaped}\n</EXTREMELY_IMPORTANT>"
+fi
 
 # Output context injection as JSON.
 # Cursor: additional_context (snake_case)
