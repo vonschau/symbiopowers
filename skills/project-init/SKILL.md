@@ -210,13 +210,24 @@ Before finishing, verify:
 - [ ] Project `CLAUDE.md` references `docs/_index.md`
 - [ ] All discovered commands are documented and tested for correctness
 
+## Phase 5: Branch, commit, and PR
+
+Initialization MUST happen on its own branch with a clean PR:
+
+1. **Create branch:** `git checkout -b feature/symbiopowers-init` from the current baseline branch.
+2. **Commit all changes:** `docs/` tree + `CLAUDE.md` in a single commit with message: `feat: initialize symbiopowers knowledge base`.
+3. **Create a draft PR** to the baseline branch with title: `feat: initialize symbiopowers knowledge base` and a summary listing what was discovered.
+4. **Switch back** to the baseline branch.
+5. **Announce completion** to the user: "Knowledge base initialized on branch feature/symbiopowers-init. Draft PR created. Now proceeding with your original request."
+
 ## Rules
 
 1. **Never write generic content.** Every sentence must be traceable to something found in Phase 2.
 2. **Run the full scan.** Do not skip Phase 2 steps even if the project looks simple.
-3. **One commit at the end.** Scaffold + populate + CLAUDE.md update go into a single commit.
+3. **Own branch, own PR.** Init goes in `feature/symbiopowers-init`, never on baseline.
 4. **Respect existing docs.** If the project already has documentation, incorporate it rather than replacing it.
 5. **This skill runs once per project.** Subsequent maintenance is handled by `context-keeper`.
+6. **Return to user's task.** After initialization, switch to baseline and proceed with whatever the user originally asked.
 
 ## Anti-patterns
 
