@@ -176,28 +176,79 @@ last_verified: <date>
 
 ## Phase 4: Create or update project CLAUDE.md
 
-If the project root has no `CLAUDE.md`, create one. If one exists, append the symbiopowers section (do not overwrite existing content).
+If the project root has no `CLAUDE.md`, create one. If one exists, **prepend** the symbiopowers section (it must be the first thing the agent reads — do not bury it at the bottom).
 
-Include these sections:
-
-### Mandatory first read
-```
-Always read `docs/_index.md` first — it is the map of the entire project.
+Also create `AGENTS.md` as a symlink to `CLAUDE.md` (for Cursor, Codex, and other tools):
+```bash
+ln -sf CLAUDE.md AGENTS.md
 ```
 
-### Symbiopowers workflow
-```
-This project uses symbiopowers for knowledge management. Key skills:
-- `project-init` — first-time setup (already done)
-- `git-workflow` — branch and PR discipline
-- `context-keeper` — auto-updates docs/ after code changes
+### Required CLAUDE.md content
+
+The generated CLAUDE.md MUST contain the following sections **verbatim** (fill in the placeholders from Phase 2 findings). This is the enforcement mechanism — without it, agents will ignore the workflow.
+
+```markdown
+# <Project Name> — Agent Rules
+
+## Knowledge base (mandatory)
+
+- **Entry point:** Always read `docs/_index.md` first — it is the map of the entire project context.
+- **Before any task:** Read `docs/_index.md`, then the relevant section `_index.md` files for the area you will be working in.
+- **After every code change:** Check whether `docs/` needs updating. Update if the change affects architecture, tech stack, conventions, integrations, domain terms, or API design.
+- **File size limit:** No doc file exceeds 500 lines. When a file outgrows the limit, shard it into a folder with `_index.md` + section files.
+
+## Mandatory workflow
+
+Follow this workflow for EVERY task. Do not skip steps. Do not jump straight to coding.
+
+### 1. Session start
+- Read `docs/_index.md` to orient yourself.
+- Determine the current git branch. If on a baseline branch (main, master, test), create a new feature/fix/chore branch. If on a working branch, ask the user whether to continue or create a new one.
+- Use branch prefixes: `feature/`, `fix/`, `chore/`, `release/`.
+
+### 2. Understand the task
+- For new features or unclear requirements: use the `brainstorming` skill — explore the problem, ask clarifying questions, propose approaches, produce a spec under `docs/specs/`.
+- For bug fixes: use the `systematic-debugging` skill — reproduce, isolate, find root cause before fixing.
+- For simple, well-defined changes: proceed to planning.
+
+### 3. Plan before coding
+- Use the `writing-plans` skill to decompose the spec into bite-sized tasks with file maps.
+- Each task should be 2-5 minutes of work, specifying which files to change and what tests to write.
+- Plans go under `docs/plans/`.
+
+### 4. Execute with TDD
+- Use the `test-driven-development` skill: write a failing test FIRST, then make it pass, then refactor.
+- No production code without a failing test.
+- For complex plans with multiple tasks, use `executing-plans` (single session) or `subagent-driven-development` (parallel subagents).
+
+### 5. Review
+- Use `requesting-code-review` to dispatch a review with structured context.
+- Process feedback with `receiving-code-review` — no performative responses, evaluate technically.
+
+### 6. Verify and finish
+- Use `verification-before-completion` before claiming any task is done — run tests, verify with fresh evidence.
+- Use `finishing-a-development-branch` for end-of-branch checklist.
+- After each commit: if no PR exists, open a draft PR. When done, mark PR ready for review.
+
+### 7. Update knowledge base
+- After every code change, check if `docs/` needs updating (architecture, tech-stack, conventions, integrations, domain terms).
+
+## Project commands
+
+| Command | Purpose |
+|---------|---------|
+| `<build command>` | Build the project |
+| `<test command>` | Run tests |
+| `<lint command>` | Lint code |
+| `<format command>` | Format code |
+| `<dev command>` | Start development server |
+
+## Key conventions
+
+<List the top 5-7 conventions discovered in Phase 2: naming patterns, file structure, import ordering, testing approach, error handling patterns, etc. Use imperative language: "Always use...", "Never...", "Prefer...">
 ```
 
-### Project commands
-Add a table of discovered commands (build, test, lint, format, deploy) from Phase 2.
-
-### Key conventions
-Summarize the top 5-7 conventions discovered (naming, file structure, testing approach, etc.).
+Fill in ALL placeholders with real values from Phase 2. Remove any commands that don't exist. Add project-specific conventions.
 
 ## Completion checklist
 
