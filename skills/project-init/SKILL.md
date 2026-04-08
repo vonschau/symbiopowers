@@ -82,6 +82,8 @@ docs/
     _index.md
   solutions/
     _index.md
+  inputs/
+    _index.md
 ```
 
 Create all directories and files in a single pass. Do not commit yet.
@@ -181,6 +183,7 @@ last_verified: <date>
 - [Specs](specs/_index.md) — feature specifications
 - [Plans](plans/_index.md) — implementation plans
 - [Solutions](solutions/_index.md) — solution designs
+- [Inputs](inputs/_index.md) — user-provided materials, briefs, references, assets
 ```
 
 ## Phase 4: Create or update project CLAUDE.md

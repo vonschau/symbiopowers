@@ -143,7 +143,8 @@ docs/
 ├── runbooks/                  ← Onboarding, debugging, incident response
 ├── specs/                     ← Design specs (populated by brainstorming skill)
 ├── plans/                     ← Implementation plans (populated by writing-plans skill)
-└── solutions/                 ← Lessons learned (populated by compound-retrospective skill)
+├── solutions/                 ← Lessons learned (populated by compound-retrospective skill)
+└── inputs/                    ← User-provided materials: briefs, references, screenshots, assets
 ```
 
 **Rules:** Each folder has `_index.md` with one-line descriptions. Max 500 lines per file — shard into folder if larger. Frontmatter tracks `status`, `last_verified`, and `related` links.
