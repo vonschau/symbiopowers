@@ -9,7 +9,7 @@
     {
       "name": "symbiopowers",
       "description": "Enterprise orchestration layer for AI coding agents: skills, gate/pillar agents, living knowledge base, and disciplined workflows",
-      "version": "1.7.1",
+      "version": "1.7.2",
       "source": "./",
       "author": {
         "name": "SYMBIO",

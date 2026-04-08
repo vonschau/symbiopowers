@@ -117,7 +117,7 @@ Before saying "done," confirm each item:
 **Used by:**
 
 - `skills/executing-plans` — runs this skill after the final task
-- `skills/systematic-debugging` — verifies the fix actually works
+- `skills/debugging` — verifies the fix actually works
 - `skills/test-driven-development` — every RED/GREEN transition is a mini-verification
 
 **Gate relationship:**

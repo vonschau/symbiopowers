@@ -124,5 +124,5 @@ Write many unit tests, fewer integration tests, and minimal E2E tests. TDD cycle
 **Pairs with:**
 
 - `skills/executing-plans` — each plan task with tests follows this discipline
-- `skills/systematic-debugging` — reproduce bugs with a failing test before fixing
+- `skills/debugging` — reproduce bugs with a failing test before fixing
 - `skills/verification-before-completion` — test suite is the primary verification tool
