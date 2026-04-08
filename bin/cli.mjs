@@ -235,27 +235,36 @@ function updateGitignore(selectedPlatforms) {
 
 // ─── Project init runner ─────────────────────────────────────────────────────
 
+const INIT_PROMPT =
+  "Run /symbiopowers:project-init — initialize the knowledge base for this project. Follow the skill instructions completely.";
+
 function getInitCommand(selectedPlatforms) {
-  // Priority: claude-code > codex > cursor (no CLI) > gemini
+  // Priority: claude-code > cursor > codex > gemini (no headless CLI)
   if (selectedPlatforms.includes("claude-code")) {
     return {
       name: "Claude Code",
-      cmd: 'claude -p --dangerously-skip-permissions "Run /symbiopowers:project-init — initialize the knowledge base for this project. Follow the skill instructions completely."',
+      cmd: `claude -p --dangerously-skip-permissions "${INIT_PROMPT}"`,
+    };
+  }
+  if (selectedPlatforms.includes("cursor")) {
+    return {
+      name: "Cursor",
+      cmd: `cursor-agent -p --force "${INIT_PROMPT}"`,
     };
   }
   if (selectedPlatforms.includes("codex")) {
     return {
       name: "Codex",
-      cmd: 'codex exec --full-auto "Run /symbiopowers:project-init — initialize the knowledge base for this project. Follow the skill instructions completely."',
+      cmd: `codex exec --full-auto "${INIT_PROMPT}"`,
     };
   }
-  return null; // Cursor and Gemini have no suitable headless CLI
+  return null; // Gemini has no suitable headless CLI
 }
 
 function runProjectInit(selectedPlatforms) {
   const init = getInitCommand(selectedPlatforms);
   if (!init) {
-    console.log(dim("  No CLI available for auto-init (Cursor/Gemini are GUI-only)."));
+    console.log(dim("  No CLI available for auto-init (Gemini is GUI-only)."));
     console.log(dim("  Run /symbiopowers:project-init manually in your editor.\n"));
     return;
   }
