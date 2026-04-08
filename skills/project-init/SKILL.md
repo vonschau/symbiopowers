@@ -270,9 +270,13 @@ Create `.claude/settings.json` in the project root. This registers hooks that en
 }
 ```
 
+If Cursor is detected (`.cursor/` or `.cursor-plugin/` directory exists), also create `.cursor/rules/symbiopowers.mdc` with a rule that references the CLAUDE.md workflow and points to the knowledge base.
+
 This ensures:
 - **Every user message** triggers a skill evaluation checklist before the agent responds
 - **git commit/push on main/master/test** is deterministically blocked (exit code 2)
+
+**Note on Cursor hooks:** Cursor uses different event names than Claude Code. The plugin's `hooks-cursor.json` maps correctly: `sessionStart`, `beforeSubmitPrompt` (not `UserPromptSubmit`), and `preToolUse`.
 
 ## Phase R: Refresh mode (when docs/_index.md already exists)
 
