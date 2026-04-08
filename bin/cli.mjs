@@ -239,32 +239,42 @@ const INIT_PROMPT =
   "Run /symbiopowers:project-init — initialize the knowledge base for this project. Follow the skill instructions completely.";
 
 function getInitCommand(selectedPlatforms) {
-  // Priority: claude-code > cursor > codex > gemini (no headless CLI)
-  if (selectedPlatforms.includes("claude-code")) {
-    return {
+  // Priority: claude-code > cursor > codex > gemini
+  const tools = [
+    {
+      key: "claude-code",
       name: "Claude Code",
       cmd: `claude -p --dangerously-skip-permissions "${INIT_PROMPT}"`,
-    };
-  }
-  if (selectedPlatforms.includes("cursor")) {
-    return {
+    },
+    {
+      key: "cursor",
       name: "Cursor",
       cmd: `cursor-agent -p --force "${INIT_PROMPT}"`,
-    };
-  }
-  if (selectedPlatforms.includes("codex")) {
-    return {
+    },
+    {
+      key: "codex",
       name: "Codex",
       cmd: `codex exec --full-auto "${INIT_PROMPT}"`,
-    };
+    },
+    {
+      key: "gemini",
+      name: "Gemini CLI",
+      cmd: `gemini -p --approval-mode=yolo "${INIT_PROMPT}"`,
+    },
+  ];
+
+  for (const tool of tools) {
+    if (selectedPlatforms.includes(tool.key)) {
+      return { name: tool.name, cmd: tool.cmd };
+    }
   }
-  return null; // Gemini has no suitable headless CLI
+  return null;
 }
 
 function runProjectInit(selectedPlatforms) {
   const init = getInitCommand(selectedPlatforms);
   if (!init) {
-    console.log(dim("  No CLI available for auto-init (Gemini is GUI-only)."));
+    console.log(dim("  No CLI available for auto-init."));
     console.log(dim("  Run /symbiopowers:project-init manually in your editor.\n"));
     return;
   }
