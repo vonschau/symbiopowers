@@ -25,13 +25,10 @@ skills:
   core_paths:
     - skills
 
-# vendor/ contains git subtrees (superpowers, bmad) used as
-# reference and inspiration only — NOT part of the plugin output.
-vendor:
-  purpose: reference-only
-  paths:
-    - vendor/superpowers
-    - vendor/bmad
+# vendor/ is gitignored — kept locally for reference only.
+# To set up locally: clone superpowers and bmad into vendor/.
+# vendor:
+#   purpose: reference-only (local only, not in repo)
 
 knowledge_base:
   root: docs

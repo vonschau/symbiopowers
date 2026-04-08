@@ -50,7 +50,7 @@ All repository work — **including specs, plans, and markdown docs** — happen
 | Symbio | Vendor skill |
 |--------|----------------|
 | Branch + PR rules | This skill (**git-workflow**) takes precedence for prefixes and PR timing |
-| Isolated filesystem | `vendor/superpowers/skills/using-git-worktrees` — use worktrees for parallel agent work; branch names still follow this skill |
+| Isolated filesystem | `skills/using-git-worktrees` — use worktrees for parallel agent work; branch names still follow this skill |
 
 **Typical sequence:** Session start (this skill) → optional worktree (`using-git-worktrees`) → implement → validate → draft → ready.
 

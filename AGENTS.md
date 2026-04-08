@@ -26,4 +26,4 @@
 - Load skill `skills/git-workflow/SKILL.md` at session start.
 - For validation fan-out, load `skills/validation-aggregator/SKILL.md`.
 - After every code change, dispatch `agents/context-keeper.md` to maintain the knowledge base.
-- `vendor/` contains git subtrees (superpowers, bmad) as reference/inspiration for developing our own skills and agents. They are NOT loaded or used directly as part of the plugin.
+- `vendor/` is gitignored — used only locally for reference/inspiration. NOT part of the repository or plugin output.

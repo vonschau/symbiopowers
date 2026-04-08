@@ -102,7 +102,7 @@ Single artifact with:
 
 - Pillar agent definitions under `agents/pillars/`
 - Gate agents under `agents/gates/`
-- `vendor/superpowers/skills/verification-before-completion` for evidence-before-claims discipline
+- `skills/verification-before-completion` for evidence-before-claims discipline
 
 ## Red flags
 
