@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# PreToolUse hook — blocks git commits and pushes to baseline branches.
+# This is deterministic (100% enforcement via exit code 2).
+
+set -euo pipefail
+
+# Only check Bash tool calls
+TOOL_NAME="${CLAUDE_TOOL_NAME:-}"
+if [ "$TOOL_NAME" != "Bash" ]; then
+    exit 0
+fi
+
+# Read the command from stdin (tool input JSON)
+INPUT=$(cat)
+COMMAND=$(echo "$INPUT" | grep -o '"command":"[^"]*"' | head -1 | sed 's/"command":"//;s/"$//' 2>/dev/null || echo "")
+
+# Check if command is a git commit or push
+if echo "$COMMAND" | grep -qE '^\s*git\s+(commit|push)'; then
+    # Get current branch
+    BRANCH=$(git branch --show-current 2>/dev/null || echo "unknown")
+
+    # Block if on baseline branch
+    if echo "$BRANCH" | grep -qE '^(main|master|test)$'; then
+        echo "BLOCKED: Cannot commit/push directly to '${BRANCH}'. Create a working branch first (feature/, fix/, chore/, release/)." >&2
+        exit 2
+    fi
+fi
+
+exit 0

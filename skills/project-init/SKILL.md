@@ -226,6 +226,45 @@ The generated CLAUDE.md MUST be **short, imperative, and front-loaded with rules
 
 Fill in ALL placeholders with real values from Phase 2. Remove any commands that don't exist. The entire CLAUDE.md should be **under 80 lines**.
 
+## Phase 4b: Create .claude/settings.json (hook-based enforcement)
+
+Create `.claude/settings.json` in the project root. This registers hooks that enforce the workflow deterministically — even when the agent would otherwise skip CLAUDE.md rules.
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PLUGIN_ROOT/hooks/evaluate-skills\"",
+            "timeout": 10000
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PLUGIN_ROOT/hooks/guard-baseline\"",
+            "timeout": 5000
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+This ensures:
+- **Every user message** triggers a skill evaluation checklist before the agent responds
+- **git commit/push on main/master/test** is deterministically blocked (exit code 2)
+
 ## Completion checklist
 
 Before finishing, verify:
@@ -235,6 +274,7 @@ Before finishing, verify:
 - [ ] Every file has valid YAML frontmatter
 - [ ] No file exceeds 500 lines
 - [ ] Project `CLAUDE.md` references `docs/_index.md`
+- [ ] `.claude/settings.json` exists with UserPromptSubmit and PreToolUse hooks
 - [ ] All discovered commands are documented and tested for correctness
 
 ## Phase 5: Branch, commit, and PR

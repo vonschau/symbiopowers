@@ -5,6 +5,16 @@
       {
         "command": "./hooks/session-start"
       }
+    ],
+    "userPromptSubmit": [
+      {
+        "command": "./hooks/evaluate-skills"
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "./hooks/guard-baseline"
+      }
     ]
   }
 }

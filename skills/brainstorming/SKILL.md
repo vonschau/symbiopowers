@@ -29,6 +29,14 @@ description: |
 
 ## Workflow
 
+### Phase 0: Branch guard (mandatory)
+
+Before doing anything, check the current git branch. If on a baseline branch (main, master, test), create a working branch first:
+```
+git checkout -b feature/<slug-from-user-request>
+```
+Do NOT brainstorm on a baseline branch. Specs are code — they follow the same branching rules.
+
 ### Phase 1: Context gathering
 
 1. **Read the landscape.** Scan relevant existing code, docs, and specs. Understand what already exists before proposing anything new.

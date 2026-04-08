@@ -30,6 +30,14 @@ description: |
 
 ## Workflow
 
+### Phase 0: Branch guard (mandatory)
+
+Before doing anything, check the current git branch. If on a baseline branch (main, master, test), create a working branch first:
+```
+git checkout -b fix/<slug-from-bug-description>
+```
+Do NOT debug and fix on a baseline branch. Even investigation notes and regression tests belong on a working branch.
+
 ### Phase 1: Understand (do NOT write fixes yet)
 
 #### Step 1: Reproduce
