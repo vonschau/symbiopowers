@@ -43,6 +43,8 @@ Do NOT brainstorm on a baseline branch. Specs are code — they follow the same 
 2. **Identify stakeholders and constraints.** Who uses this? What systems does it touch? What are the non-functional requirements (performance, security, accessibility)?
 3. **Map the edges.** What are the boundary conditions, failure modes, and integration points?
 
+> **Note:** `docs/inputs/` contains user-provided materials. Only read specific files from it when the user explicitly points you to them.
+
 ### Phase 2: Socratic questioning
 
 Ask clarifying questions — but ask them well:

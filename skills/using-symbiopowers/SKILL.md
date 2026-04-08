@@ -86,7 +86,9 @@ Agents are specialized reviewers dispatched by skills or the orchestrator:
 
 ## Knowledge base
 
-The project maintains a living knowledge base under `docs/`. Read `docs/_index.md` as your entry point — it maps all sections: architecture, tech-stack, conventions, operations, domain, ADRs, runbooks, specs, plans, solutions.
+The project maintains a living knowledge base under `docs/`. Read `docs/_index.md` as your entry point — it maps all sections: architecture, tech-stack, conventions, operations, domain, ADRs, runbooks, specs, plans, solutions, and inputs.
+
+`docs/inputs/` contains user-provided materials — briefs, reference docs, screenshots, assets. Only read specific files from it when the user explicitly tells you which ones to use.
 
 After every code change, `context-keeper` checks whether docs need updating. This is enforced, not optional.
 
