@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # SessionStart hook for symbiopowers plugin
+#
+# KNOWN BUG: Plugin hooks' additionalContext is silently dropped by Claude Code
+# (see https://github.com/anthropics/claude-code/issues/16538).
+# Workaround: output via multiple channels — systemMessage, additionalContext,
+# and stderr — hoping at least one reaches the model.
 
 set -euo pipefail
 
-# Determine plugin root directory
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-# Escape string for JSON embedding using bash parameter substitution.
 escape_for_json() {
     local s="$1"
     s="${s//\\/\\\\}"
@@ -18,35 +21,28 @@ escape_for_json() {
     printf '%s' "$s"
 }
 
-# Detect if project has been initialized (docs/_index.md exists in CWD)
 if [ ! -f "docs/_index.md" ]; then
     # === UNINITIALIZED PROJECT ===
-    # Inject ONLY the init instructions — no gateway skill, no distractions.
-    # The init block must be the FIRST and ONLY thing the agent sees.
     project_init_content=$(cat "${PLUGIN_ROOT}/skills/project-init/SKILL.md" 2>&1 || echo "Error reading project-init skill")
     project_init_escaped=$(escape_for_json "$project_init_content")
-
-    session_context="<EXTREMELY_IMPORTANT>\nYOU MUST READ AND FOLLOW THESE INSTRUCTIONS BEFORE DOING ANYTHING ELSE.\n\nThis project has the symbiopowers plugin installed but has NOT been initialized yet (docs/_index.md does not exist).\n\n## YOUR FIRST ACTION — NON-NEGOTIABLE\n\n1. Tell the user: \"Symbiopowers is installed but this project hasn't been initialized yet. I'll set up the knowledge base first, then proceed with your request.\"\n2. Remember the user's original request — you WILL return to it after initialization.\n3. Follow the project-init skill instructions below IN FULL.\n4. Do NOT skip to the user's task. Do NOT ask whether to initialize. Just do it.\n\nThis takes priority over the user's request. The user's task will be handled AFTER initialization completes.\n\n## Project-init skill instructions:\n\n${project_init_escaped}\n</EXTREMELY_IMPORTANT>"
+    content="YOU MUST READ AND FOLLOW THESE INSTRUCTIONS BEFORE DOING ANYTHING ELSE.\n\nThis project has symbiopowers installed but has NOT been initialized yet (docs/_index.md does not exist).\n\nYOUR FIRST ACTION — NON-NEGOTIABLE:\n1. Tell the user: Symbiopowers is installed but this project has not been initialized yet. I will set up the knowledge base first.\n2. Remember the user's original request.\n3. Follow the project-init skill instructions below IN FULL.\n4. Do NOT skip to the user's task.\n\n${project_init_escaped}"
 else
     # === INITIALIZED PROJECT ===
-    # Inject the full gateway skill as normal.
-    using_symbiopowers_content=$(cat "${PLUGIN_ROOT}/skills/using-symbiopowers/SKILL.md" 2>&1 || echo "Error reading using-symbiopowers skill")
-    using_symbiopowers_escaped=$(escape_for_json "$using_symbiopowers_content")
-
-    session_context="<EXTREMELY_IMPORTANT>\nYou have symbiopowers.\n\n**Below is the full content of your 'symbiopowers:using-symbiopowers' skill - your introduction to using skills. For all other skills, use the 'Skill' tool:**\n\n${using_symbiopowers_escaped}\n</EXTREMELY_IMPORTANT>"
+    using_content=$(cat "${PLUGIN_ROOT}/skills/using-symbiopowers/SKILL.md" 2>&1 || echo "Error reading using-symbiopowers skill")
+    using_escaped=$(escape_for_json "$using_content")
+    content="You have symbiopowers installed.\n\n${using_escaped}"
 fi
 
-# Output context injection as JSON.
-# Cursor: additional_context (snake_case)
-# Claude Code: hookSpecificOutput.additionalContext (nested)
-# Copilot CLI / others: additionalContext (top-level, SDK standard)
-# Uses printf instead of heredoc to work around bash 5.3+ heredoc hang.
+# Try ALL output channels to work around the plugin hook bug.
+# - systemMessage: reportedly works for SessionStart even when additionalContext doesn't
+# - additionalContext: the standard channel (works in native settings, broken in plugins)
+# Both are set to maximize the chance of reaching the model.
 if [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
-  printf '{\n  "additional_context": "%s"\n}\n' "$session_context"
+  printf '{\n  "additional_context": "%s"\n}\n' "$content"
 elif [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && [ -z "${COPILOT_CLI:-}" ]; then
-  printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$session_context"
+  printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "systemMessage": "%s",\n    "additionalContext": "%s"\n  }\n}\n' "$content" "$content"
 else
-  printf '{\n  "additionalContext": "%s"\n}\n' "$session_context"
+  printf '{\n  "additionalContext": "%s"\n}\n' "$content"
 fi
 
 exit 0

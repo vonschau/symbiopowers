@@ -235,16 +235,23 @@ gemini extensions install https://github.com/SYMBIO/symbiopowers
 
 ## First use
 
-After installation, start a new session in any project. Symbiopowers will:
+After installation, initialize symbiopowers in your project:
 
-1. **Detect** that the project hasn't been initialized (no `docs/_index.md`)
-2. **Auto-trigger** the `project-init` skill
-3. **Scaffold** the `docs/` knowledge base directory structure
-4. **Deep-scan** the project — source code, configs, dependencies, APIs, tests, git history
-5. **Populate** every docs file with real, concrete information about the project
-6. **Create/update** the project's `CLAUDE.md` with references to the knowledge base
+```
+/symbiopowers:project-init
+```
+
+This will:
+
+1. **Scaffold** the `docs/` knowledge base directory structure
+2. **Deep-scan** the project — source code, configs, dependencies, APIs, tests, git history
+3. **Populate** every docs file with real, concrete information about the project
+4. **Create/update** the project's `CLAUDE.md` with references to the knowledge base
+5. **Commit** everything on `feature/symbiopowers-init` branch with a draft PR
 
 After initialization, every code change triggers the `context-keeper` agent to check if docs need updating.
+
+> **Note:** Auto-initialization on session start is supported but depends on Claude Code plugin hook support ([#16538](https://github.com/anthropics/claude-code/issues/16538)). If auto-init doesn't trigger, use the manual command above.
 
 ---
 
