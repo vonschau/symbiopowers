@@ -51,22 +51,31 @@ function isGitRepo() {
 
 // ─── Platform installers ─────────────────────────────────────────────────────
 
+// Shared plugin clone — one copy for all platforms
+const PLUGIN_DIR = "plugins/symbiopowers";
+const PLUGIN_HOOKS = `./${PLUGIN_DIR}/hooks`;
+
+function ensurePluginClone() {
+  const dest = join(TARGET, PLUGIN_DIR);
+  ensureDir(join(TARGET, "plugins"));
+  clonePlugin(dest);
+  return dest;
+}
+
 const platforms = {
   "claude-code": {
     name: "Claude Code",
-    description: "Plugin marketplace + settings.json hooks",
+    description: "settings.json hooks + plugin marketplace",
     install() {
       console.log(green("  Installing for Claude Code..."));
 
-      // Create .claude/settings.json with hooks
+      ensurePluginClone();
+
+      // Create .claude/settings.json with hooks (relative paths, portable)
       const claudeDir = join(TARGET, ".claude");
       ensureDir(claudeDir);
 
       const settingsPath = join(claudeDir, "settings.json");
-      const pluginClonePath = join(TARGET, ".symbiopowers");
-
-      // Clone plugin locally for hook scripts
-      clonePlugin(pluginClonePath);
 
       const settings = existsSync(settingsPath)
         ? JSON.parse(readFileSync(settingsPath, "utf-8"))
@@ -80,7 +89,7 @@ const platforms = {
           hooks: [
             {
               type: "command",
-              command: `"${pluginClonePath}/hooks/evaluate-skills"`,
+              command: `"${PLUGIN_HOOKS}/evaluate-skills"`,
               timeout: 10000,
             },
           ],
@@ -93,7 +102,7 @@ const platforms = {
           hooks: [
             {
               type: "command",
-              command: `"${pluginClonePath}/hooks/guard-baseline"`,
+              command: `"${PLUGIN_HOOKS}/guard-baseline"`,
               timeout: 5000,
             },
           ],
@@ -108,15 +117,29 @@ const platforms = {
 
   cursor: {
     name: "Cursor",
-    description: "Plugin clone into .cursor/plugins/",
+    description: "Plugin symlink into .cursor/plugins/",
     install() {
       console.log(green("  Installing for Cursor..."));
 
-      const pluginDir = join(TARGET, ".cursor", "plugins", "symbiopowers");
-      ensureDir(join(TARGET, ".cursor", "plugins"));
-      clonePlugin(pluginDir);
+      ensurePluginClone();
 
-      console.log(green(`  Plugin cloned to .cursor/plugins/symbiopowers`));
+      // Symlink from .cursor/plugins/symbiopowers → ../../plugins/symbiopowers
+      const cursorPluginsDir = join(TARGET, ".cursor", "plugins");
+      ensureDir(cursorPluginsDir);
+
+      const symlinkPath = join(cursorPluginsDir, "symbiopowers");
+      if (!existsSync(symlinkPath)) {
+        try {
+          symlinkSync("../../plugins/symbiopowers", symlinkPath);
+          console.log(green("  Created .cursor/plugins/symbiopowers → ../../plugins/symbiopowers"));
+        } catch {
+          // Fallback: clone directly if symlink fails (e.g. Windows)
+          clonePlugin(symlinkPath);
+          console.log(green("  Plugin cloned to .cursor/plugins/symbiopowers"));
+        }
+      } else {
+        console.log(dim("  .cursor/plugins/symbiopowers already exists"));
+      }
     },
   },
 
@@ -126,10 +149,7 @@ const platforms = {
     install() {
       console.log(green("  Installing for Codex..."));
 
-      // Clone plugin
-      const pluginDir = join(TARGET, "plugins", "symbiopowers");
-      ensureDir(join(TARGET, "plugins"));
-      clonePlugin(pluginDir);
+      ensurePluginClone();
 
       // Create .agents/plugins/marketplace.json
       const agentsDir = join(TARGET, ".agents", "plugins");
@@ -143,7 +163,7 @@ const platforms = {
             name: "symbiopowers",
             source: {
               source: "local",
-              path: "./plugins/symbiopowers",
+              path: `./${PLUGIN_DIR}`,
             },
             policy: {
               installation: "AVAILABLE",
@@ -157,7 +177,7 @@ const platforms = {
       const codexDir = join(TARGET, ".codex");
       ensureDir(codexDir);
 
-      const hooksSource = join(pluginDir, "hooks", "hooks-codex.json");
+      const hooksSource = join(TARGET, PLUGIN_DIR, "hooks", "hooks-codex.json");
       if (existsSync(hooksSource)) {
         const hooksContent = readFileSync(hooksSource, "utf-8");
         writeFileSync(join(codexDir, "hooks.json"), hooksContent);
@@ -173,6 +193,8 @@ const platforms = {
     description: "Extension install command",
     install() {
       console.log(green("  Installing for Gemini CLI..."));
+
+      ensurePluginClone();
 
       try {
         execSync(`gemini extensions install "${REPO_URL}"`, {
@@ -212,7 +234,7 @@ function setupAgentsMd() {
 
 // ─── .gitignore updates ──────────────────────────────────────────────────────
 
-function updateGitignore(selectedPlatforms) {
+function updateGitignore() {
   if (!isGitRepo()) return;
 
   const gitignorePath = join(TARGET, ".gitignore");
@@ -220,15 +242,10 @@ function updateGitignore(selectedPlatforms) {
     ? readFileSync(gitignorePath, "utf-8")
     : "";
 
-  const toIgnore = [];
+  // plugins/symbiopowers is a git clone — should be gitignored
+  if (content.includes("plugins/symbiopowers")) return;
 
-  if (selectedPlatforms.includes("claude-code") && !content.includes(".symbiopowers")) {
-    toIgnore.push(".symbiopowers/");
-  }
-
-  if (toIgnore.length === 0) return;
-
-  const block = "\n# symbiopowers (local plugin clone)\n" + toIgnore.join("\n") + "\n";
+  const block = "\n# symbiopowers (local plugin clone)\nplugins/symbiopowers/\n";
   writeFileSync(gitignorePath, content.trimEnd() + "\n" + block);
   console.log(green("  Updated .gitignore"));
 }
@@ -345,7 +362,7 @@ async function main() {
   setupAgentsMd();
 
   // Update .gitignore
-  updateGitignore(selected);
+  updateGitignore();
 
   // Commit installation files
   console.log(bold("\n  Installation complete!\n"));
