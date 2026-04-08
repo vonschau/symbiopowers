@@ -113,11 +113,13 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 
 ---
 
-## The full workflow
+## Workflows
+
+### Feature workflow
 
 ```mermaid
 flowchart TD
-    START([New task]) --> BRANCH[git-workflow<br/>Create working branch]
+    START([New feature]) --> BRANCH[git-workflow<br/>Create working branch]
     BRANCH --> BRAINSTORM[brainstorming<br/>Socratic exploration → spec]
     BRAINSTORM --> GATE1{adversarial-document-reviewer<br/>Spec gate}
     GATE1 -- fail --> BRAINSTORM
@@ -161,6 +163,59 @@ flowchart TD
     style GATE1 fill:#FF9800,color:#fff
     style GATE2 fill:#FF9800,color:#fff
     style VERIFY fill:#FF9800,color:#fff
+```
+
+### Bug fix workflow
+
+```mermaid
+flowchart TD
+    BUG([Bug report]) --> BRANCH[git-workflow<br/>Create fix/ branch]
+    BRANCH --> REPRO[debugging Phase 1<br/>Reproduce → Isolate]
+    REPRO --> EVIDENCE[Gather evidence<br/>Logs, traces, state]
+    EVIDENCE --> ROOT[Document root cause<br/>What, Why, When, Since when]
+    ROOT --> REGTEST[test-driven-development<br/>Write regression test — RED]
+    REGTEST --> FIX[debugging Phase 2<br/>Minimal fix — GREEN]
+    FIX --> VERIFY{verification-before-completion<br/>Evidence gate}
+    VERIFY -- fail --> REPRO
+    VERIFY -- pass --> CTX[context-keeper<br/>Update docs/]
+    CTX --> FINISH[finishing-a-development-branch<br/>PR → merge]
+    FINISH --> DONE([Done])
+
+    style BUG fill:#f44336,color:#fff
+    style DONE fill:#4CAF50,color:#fff
+    style VERIFY fill:#FF9800,color:#fff
+    style ROOT fill:#2196F3,color:#fff
+```
+
+### Code review workflow
+
+```mermaid
+flowchart TD
+    READY([Code ready]) --> REQ[requesting-code-review<br/>Structured context packet]
+    REQ --> REVIEWER[code-reviewer agent<br/>Plan alignment, quality,<br/>architecture, test coverage]
+    REVIEWER --> REC[receiving-code-review<br/>Restate → Check → Evaluate]
+    REC --> DECIDE{Changes needed?}
+    DECIDE -- yes --> IMPL[Implement feedback<br/>+ test-driven-development]
+    IMPL --> CTX[context-keeper<br/>Update docs/]
+    CTX --> REQ
+    DECIDE -- no --> VALIDATE
+
+    subgraph VALIDATE [Validation wall]
+        direction TB
+        VA[validation-aggregator]
+        P1[quality-architecture]
+        P2[testing-correctness]
+        P3[security]
+        P4[accessibility]
+        P5[documentation]
+        VA --> P1 & P2 & P3 & P4 & P5
+    end
+
+    VALIDATE --> MERGE([Merge ready])
+
+    style READY fill:#2196F3,color:#fff
+    style MERGE fill:#4CAF50,color:#fff
+    style DECIDE fill:#FF9800,color:#fff
 ```
 
 ---
