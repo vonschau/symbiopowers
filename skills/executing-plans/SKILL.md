@@ -85,11 +85,12 @@ When all tasks are marked done:
 
 ## Rules
 
-1. **Follow the plan order.** Task dependencies exist for a reason. Do not skip ahead because a later task looks easier.
-2. **One task at a time.** Do not "batch" multiple tasks unless they are trivially small (< 1 minute each) and independent.
-3. **Commit after each task.** This creates a clean history that can be bisected, reviewed, and reverted per-task.
-4. **Do not refactor outside the plan.** If you spot something that needs cleanup but is not in the plan, note it as a follow-up. Do not mix unplanned refactoring with planned execution.
-5. **Keep the plan document updated.** The plan is the single source of truth for progress. If it does not reflect reality, it is useless.
+1. **TDD by default.** Every task that produces code MUST follow test-driven-development: write a failing test → make it pass → refactor. Load the `test-driven-development` skill if not already loaded.
+2. **Follow the plan order.** Task dependencies exist for a reason. Do not skip ahead because a later task looks easier.
+3. **One task at a time.** Do not "batch" multiple tasks unless they are trivially small (< 1 minute each) and independent.
+4. **Commit after each task.** This creates a clean history that can be bisected, reviewed, and reverted per-task.
+5. **Do not refactor outside the plan.** If you spot something that needs cleanup but is not in the plan, note it as a follow-up. Do not mix unplanned refactoring with planned execution.
+6. **Keep the plan document updated.** The plan is the single source of truth for progress. If it does not reflect reality, it is useless.
 
 ## Anti-patterns
 

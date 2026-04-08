@@ -148,5 +148,5 @@ Before presenting the plan:
 
 **Feeds into:**
 
-- `skills/executing-plans` — plan becomes the execution script
-- `skills/test-driven-development` — each task with tests follows TDD discipline
+- `skills/test-driven-development` — **default next step**. After the plan is approved, execute each task using TDD: write a failing test first, make it pass, refactor. Do NOT jump to `executing-plans` unless the user explicitly requests it.
+- `skills/executing-plans` — alternative execution mode, only when user asks for non-TDD execution
