@@ -1,3 +1,3 @@
 # Codex
 
-Follow `vendor/superpowers/.codex/INSTALL.md` pattern; replace paths with `core/skills` + `vendor/superpowers/skills`.
+Install symbiopowers by adding skills paths to your Codex configuration. See main [README](../../README.md) for details.

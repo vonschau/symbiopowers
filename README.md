@@ -38,8 +38,7 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 | `skills/` | All Symbio skills (15 total) |
 | `agents/` | Context keeper, code reviewer, gate agents, pillar agents |
 | `hooks/HOOKS.md` | Cross-platform hook intents (pre_write, post_edit, pre_commit, post_implement) |
-| `vendor/superpowers/` | Git subtree of [obra/superpowers](https://github.com/obra/superpowers) — **reference only** |
-| `vendor/bmad/` | Git subtree of [BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD) — **reference only** |
+| `vendor/` | **Gitignored.** Clone [superpowers](https://github.com/obra/superpowers) and [BMAD](https://github.com/bmad-code-org/BMAD-METHOD) here locally for reference |
 | `scripts/` | Sync script + tests |
 | `platforms/` | Per-IDE integration notes and sync artifacts |
 | `docs/` | Living knowledge base: architecture, tech-stack, conventions, operations, domain, ADRs, runbooks, specs, plans, solutions |
@@ -151,21 +150,20 @@ docs/
 
 ---
 
-## Vendor subtrees (reference only)
+## Vendor references (local only)
 
-`vendor/` contains git subtrees used **exclusively as inspiration** for developing and refining our own skills and agents. They are **not loaded, not executed, not part of the plugin output**.
-
-| Subtree | Source | Purpose |
-|---------|--------|---------|
-| `vendor/superpowers/` | [obra/superpowers](https://github.com/obra/superpowers) | Proven skill patterns, hook architecture, agent design |
-| `vendor/bmad/` | [BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD) | Structured workflow phases, persona-based agents, party mode concepts |
-
-### Updating subtrees
+`vendor/` is **gitignored** — not part of the repository. For development reference, clone these projects locally:
 
 ```bash
-git subtree pull --prefix=vendor/superpowers https://github.com/obra/superpowers.git main --squash
-git subtree pull --prefix=vendor/bmad https://github.com/bmad-code-org/BMAD-METHOD.git main --squash
+mkdir -p vendor
+git clone https://github.com/obra/superpowers.git vendor/superpowers
+git clone https://github.com/bmad-code-org/BMAD-METHOD.git vendor/bmad
 ```
+
+| Project | Purpose |
+|---------|---------|
+| [superpowers](https://github.com/obra/superpowers) | Proven skill patterns, hook architecture, agent design |
+| [BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD) | Structured workflow phases, persona-based agents |
 
 ---
 
@@ -261,7 +259,7 @@ After initialization, every code change triggers the `context-keeper` agent to c
 - **Systematic over ad-hoc** — gates, manifest, aggregator
 - **Evidence over claims** — verification-before-completion, structured reviewer outputs
 - **Enterprise alignment** — git/PR discipline, validation pillars, documentation coherence
-- **Self-contained** — all skills and agents are ours; vendor subtrees are reference only
+- **Self-contained** — all skills and agents are ours; no external dependencies in the repo
 
 ---
 
@@ -270,7 +268,7 @@ After initialization, every code change triggers the `context-keeper` agent to c
 1. Use the git workflow from `AGENTS.md` (feature/fix/chore/release branches, PRs).
 2. For new skills, follow patterns in existing `skills/*/SKILL.md`.
 3. After changing `orchestrator-manifest.yaml`, run sync and tests.
-4. Consult `vendor/superpowers/` and `vendor/bmad/` for inspiration, but write original content.
+4. For inspiration, consult [superpowers](https://github.com/obra/superpowers) and [BMAD](https://github.com/bmad-code-org/BMAD-METHOD), but write original content.
 
 ---
 

@@ -59,7 +59,7 @@ If rules should change:
 
 - Be specific (commands, file paths, validator names)
 - Keep one topic per solution doc
-- Reference `vendor/SUPERPOWERS_VERSION` if lessons involve upstream behavior
+- Reference upstream projects (superpowers, bmad) if lessons involve their patterns
 
 **DON'T**
 
@@ -70,5 +70,5 @@ If rules should change:
 
 **Pairs with:**
 
-- `vendor/superpowers/skills/finishing-a-development-branch` — run this skill before or during branch completion
+- `skills/finishing-a-development-branch` — run this skill before or during branch completion
 - `skills/validation-aggregator` — cite which gates failed and why useful rules emerged
