@@ -279,7 +279,17 @@ If sync fails with "Missing agent files", ensure every path under `orchestrator-
 
 ## Installation
 
-### Claude Code (CLI)
+### Quick install (all platforms)
+
+```bash
+npx github:SYMBIO/symbiopowers install
+```
+
+Interactive prompt lets you select which platforms to install for (arrow keys + space to toggle, enter to confirm). All four are selected by default.
+
+### Platform-specific instructions
+
+#### Claude Code (CLI)
 
 ```bash
 /plugin marketplace add SYMBIO/symbiopowers
@@ -291,7 +301,7 @@ For local development:
 claude --plugin-dir /path/to/symbiopowers
 ```
 
-### Claude Code (Desktop App)
+#### Claude Code (Desktop App)
 
 The desktop app does not support `/plugin` commands. Install via CLI first — the plugin will then appear in the desktop app under **Customize > Plugins**.
 
@@ -303,7 +313,7 @@ claude
 /exit
 ```
 
-### Cursor
+#### Cursor
 
 Install from the Cursor plugin marketplace, or add manually:
 
@@ -312,7 +322,7 @@ Install from the Cursor plugin marketplace, or add manually:
 git clone https://github.com/SYMBIO/symbiopowers.git .cursor/plugins/symbiopowers
 ```
 
-### Codex (Desktop App)
+#### Codex (Desktop App)
 
 **Option A — Workspace plugin (per-repo):**
 
@@ -355,7 +365,7 @@ mkdir -p .codex
 cp plugins/symbiopowers/hooks/hooks-codex.json .codex/hooks.json
 ```
 
-### Gemini CLI
+#### Gemini CLI
 
 ```bash
 gemini extensions install https://github.com/SYMBIO/symbiopowers
