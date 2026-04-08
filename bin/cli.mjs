@@ -233,6 +233,50 @@ function updateGitignore(selectedPlatforms) {
   console.log(green("  Updated .gitignore"));
 }
 
+// ─── Project init runner ─────────────────────────────────────────────────────
+
+function getInitCommand(selectedPlatforms) {
+  // Priority: claude-code > codex > cursor (no CLI) > gemini
+  if (selectedPlatforms.includes("claude-code")) {
+    return {
+      name: "Claude Code",
+      cmd: 'claude -p --dangerously-skip-permissions "Run /symbiopowers:project-init — initialize the knowledge base for this project. Follow the skill instructions completely."',
+    };
+  }
+  if (selectedPlatforms.includes("codex")) {
+    return {
+      name: "Codex",
+      cmd: 'codex exec --full-auto "Run /symbiopowers:project-init — initialize the knowledge base for this project. Follow the skill instructions completely."',
+    };
+  }
+  return null; // Cursor and Gemini have no suitable headless CLI
+}
+
+function runProjectInit(selectedPlatforms) {
+  const init = getInitCommand(selectedPlatforms);
+  if (!init) {
+    console.log(dim("  No CLI available for auto-init (Cursor/Gemini are GUI-only)."));
+    console.log(dim("  Run /symbiopowers:project-init manually in your editor.\n"));
+    return;
+  }
+
+  console.log(bold(`  Running project-init via ${init.name} CLI...\n`));
+  console.log(dim(`  $ ${init.cmd}\n`));
+
+  try {
+    execSync(init.cmd, { cwd: TARGET, stdio: "inherit", timeout: 300000 });
+    console.log(green("\n  Project initialized!\n"));
+  } catch (err) {
+    if (err.status === 127) {
+      console.log(yellow(`\n  '${init.name}' CLI not found in PATH.`));
+      console.log(dim("  Run /symbiopowers:project-init manually in your editor.\n"));
+    } else {
+      console.log(yellow("\n  project-init did not complete cleanly."));
+      console.log(dim("  You can retry with /symbiopowers:project-init in your editor.\n"));
+    }
+  }
+}
+
 // ─── Main ────────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -284,12 +328,8 @@ async function main() {
   // Update .gitignore
   updateGitignore(selected);
 
-  // Summary
+  // Commit installation files
   console.log(bold("\n  Installation complete!\n"));
-  console.log("  Next steps:");
-  console.log(`    1. Start a new session in your AI coding tool`);
-  console.log(`    2. Run ${cyan("/symbiopowers:project-init")} to initialize the knowledge base`);
-  console.log(`    3. The agent will scaffold ${cyan("docs/")} and scan your project\n`);
 
   const shouldCommit = await confirm({
     message: "Commit the installation files?",
@@ -308,6 +348,10 @@ async function main() {
       console.log(yellow("\n  Could not commit (maybe nothing to commit).\n"));
     }
   }
+
+  // Run project-init automatically
+  console.log(bold("  Initializing knowledge base...\n"));
+  runProjectInit(selected);
 }
 
 main().catch((err) => {
