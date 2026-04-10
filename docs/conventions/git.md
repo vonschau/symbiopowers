@@ -56,3 +56,17 @@ related:
 - [ ] Squash and merge
 - [ ] Rebase and merge
 - [ ] Merge commit
+
+## Version bumping (mandatory)
+
+Every PR to `symbiopowers` must bump `package.json` version before being marked ready for review. This is required because the plugin distribution (both the Claude Code marketplace cache and `bin/cli.mjs` consumers) relies on version pinning — missing a bump means installed plugins silently stay on the old release.
+
+Follow semver:
+
+| Change type | Bump | Example |
+|-------------|------|---------|
+| Small fix, typo, doc tweak | **patch** | 1.10.0 → 1.10.1 |
+| Small feature or non-breaking update (new subagent, new skill, new hook step) | **minor** | 1.10.0 → 1.11.0 |
+| Breaking change (renaming public APIs, removing skills, incompatible hook contract) | **major** | 1.10.0 → 2.0.0 |
+
+Bump the version in the same PR that introduces the change. Do not defer version bumping to a separate "release" PR.
