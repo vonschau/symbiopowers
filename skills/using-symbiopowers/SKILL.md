@@ -75,6 +75,7 @@ Agents are specialized reviewers dispatched by skills or the orchestrator:
 |-------|------|
 | `context-keeper` | After every code change — checks if docs/ knowledge base needs updating. |
 | `code-reviewer` | Code review: plan alignment, quality, architecture, test coverage. |
+| `context-loader` | Before non-trivial prompts and reasoning-heavy skills — walks docs/ MOC and returns a relevance-filtered context pack. |
 | `adversarial-document-reviewer` | Gate: stress-tests specs for contradictions, assumptions, gaps. |
 | `feasibility-reviewer` | Gate: validates plan against repo reality, toolchain, buildability. |
 | `product-lens-reviewer` | Gate: checks plan alignment with PRD scope and metrics. |
