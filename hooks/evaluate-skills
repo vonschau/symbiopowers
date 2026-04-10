@@ -23,12 +23,13 @@ BEFORE responding to the user, you MUST complete this checklist:
 
 1. CHECK BRANCH: Run \`git branch --show-current\`. If on main/master/test, create a working branch BEFORE any edits.
 2. READ CONTEXT: If docs/_index.md exists, read it to understand the project.
-3. EVALUATE SKILLS: For each skill below, decide YES or NO (one-line reason). Activate all YES skills using the Skill tool BEFORE writing any code.
+3. LOAD DEEP CONTEXT: Dispatch the \`context-loader\` subagent via the \`Agent\` tool, passing the user's verbatim prompt (which you already hold in your context). Wait for the context pack. Use the excerpts as your working knowledge-base context for the rest of this response. If the pack is marked \`Trivial: yes\`, proceed without KB context. If the Agent tool is unavailable on your platform (e.g., Gemini CLI), manually walk \`docs/_index.md\` and its referenced \`_index.md\` files to depth 2 yourself before proceeding.
+4. EVALUATE SKILLS: For each skill below, decide YES or NO (one-line reason). Activate all YES skills using the Skill tool BEFORE writing any code.
 
 Available skills:${skills}
 
-4. ANNOUNCE: Tell the user which skills you are activating and why.
-5. PROCEED: Only now respond to the user's request, following the activated skills.
+5. ANNOUNCE: Tell the user which skills you are activating and why.
+6. PROCEED: Only now respond to the user's request, following the activated skills.
 
 Do NOT skip this checklist. Do NOT go straight to implementation.
 PROMPT

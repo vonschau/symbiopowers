@@ -38,6 +38,7 @@ knowledge_base:
 agents:
   context-keeper: agents/context-keeper.md
   code-reviewer: agents/code-reviewer.md
+  context-loader: agents/context-loader.md
   gates:
     - agents/gates/adversarial-document-reviewer.md
     - agents/gates/feasibility-reviewer.md

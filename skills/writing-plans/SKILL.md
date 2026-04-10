@@ -30,6 +30,7 @@ description: |
 
 ### Step 1: Read the spec thoroughly
 
+- **Load deep context first.** Dispatch `context-loader` with the spec path and task summary. Use the returned pack to understand surrounding architecture and conventions before decomposing tasks.
 - Identify all deliverables (files, APIs, migrations, tests, docs)
 - Note dependencies between deliverables
 - Flag anything the spec leaves ambiguous — resolve with the user now, not during execution

@@ -40,6 +40,10 @@ Do NOT debug and fix on a baseline branch. Even investigation notes and regressi
 
 ### Phase 1: Understand (do NOT write fixes yet)
 
+#### Step 0: Load deep context
+
+Dispatch `context-loader` with the bug description. The pack should surface relevant runbooks, ADRs, and architecture sections before you start reproducing.
+
 #### Step 1: Reproduce
 
 - **Make it fail on demand.** A bug you cannot reproduce is a bug you cannot verify as fixed.

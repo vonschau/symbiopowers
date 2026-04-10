@@ -39,6 +39,8 @@ Do NOT brainstorm on a baseline branch. Specs are code — they follow the same 
 
 ### Phase 1: Context gathering
 
+**Before the steps below:** dispatch `context-loader` with the user's prompt. Use the returned pack (not just `docs/_index.md`) as the basis for "reading the landscape" below.
+
 1. **Read the landscape.** Scan relevant existing code, docs, and specs. Understand what already exists before proposing anything new.
 2. **Identify stakeholders and constraints.** Who uses this? What systems does it touch? What are the non-functional requirements (performance, security, accessibility)?
 3. **Map the edges.** What are the boundary conditions, failure modes, and integration points?
