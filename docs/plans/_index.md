@@ -9,4 +9,4 @@ Implementation plans and task breakdowns.
 
 <!-- Entries are added automatically as plans are created. -->
 
-_No plans documented yet._
+- [2026-04-10 — context-loader subagent for deep MOC traversal](2026-04-10-context-loader-subagent.md) — 10-task decomposition of the context-loader spec: new agent file, hook edit, manifest registration, 3 skill Phase 1 directives, using-symbiopowers row, 3-platform verification, evidence artifact, final AC sweep.
