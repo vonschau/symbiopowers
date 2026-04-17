@@ -54,6 +54,7 @@ function isGitRepo() {
 // Shared plugin clone — one copy for all platforms
 const PLUGIN_DIR = "plugins/symbiopowers";
 const PLUGIN_HOOKS = `./${PLUGIN_DIR}/hooks`;
+const LEGACY_HOOK_MARKER = "plugins/symbiopowers/hooks";
 
 function ensurePluginClone() {
   const dest = join(TARGET, PLUGIN_DIR);
@@ -62,56 +63,90 @@ function ensurePluginClone() {
   return dest;
 }
 
+// Remove hook entries that the old installer wrote (commands containing
+// "plugins/symbiopowers/hooks"). Returns the cleaned hooks object, or null
+// if nothing is left.
+function stripLegacyHooks(hooksObj) {
+  const cleaned = {};
+  for (const [event, blocks] of Object.entries(hooksObj)) {
+    if (!Array.isArray(blocks)) {
+      cleaned[event] = blocks;
+      continue;
+    }
+    const filteredBlocks = blocks
+      .map((block) => {
+        if (!block?.hooks || !Array.isArray(block.hooks)) return block;
+        const filteredHooks = block.hooks.filter(
+          (h) => !(typeof h?.command === "string" && h.command.includes(LEGACY_HOOK_MARKER)),
+        );
+        return { ...block, hooks: filteredHooks };
+      })
+      .filter((block) => !block?.hooks || block.hooks.length > 0);
+    if (filteredBlocks.length > 0) cleaned[event] = filteredBlocks;
+  }
+  return Object.keys(cleaned).length > 0 ? cleaned : null;
+}
+
 const platforms = {
   "claude-code": {
     name: "Claude Code",
-    description: "settings.json hooks + plugin marketplace",
+    description: "registers plugin marketplace — skills, agents and hooks auto-load",
     install() {
       console.log(green("  Installing for Claude Code..."));
 
-      ensurePluginClone();
+      const pluginDir = ensurePluginClone(); // absolute path
 
-      // Create .claude/settings.json with hooks (relative paths, portable)
       const claudeDir = join(TARGET, ".claude");
       ensureDir(claudeDir);
 
+      // ── Clean up legacy hooks from .claude/settings.json ────────────────────
+      // Old installer versions wrote duplicate hooks here. Once the plugin is
+      // registered below, its own hooks (defined at plugin root settings.json
+      // using $CLAUDE_PLUGIN_ROOT) fire automatically, so duplicates would run
+      // each hook twice. Strip just our hook entries, preserve everything else.
       const settingsPath = join(claudeDir, "settings.json");
+      if (existsSync(settingsPath)) {
+        try {
+          const existing = JSON.parse(readFileSync(settingsPath, "utf-8"));
+          if (existing.hooks) {
+            const stripped = stripLegacyHooks(existing.hooks);
+            if (stripped === null) {
+              delete existing.hooks;
+            } else {
+              existing.hooks = stripped;
+            }
+          }
+          // Only write/keep settings.json if it has meaningful content left
+          if (Object.keys(existing).length > 0) {
+            writeJson(settingsPath, existing);
+          }
+        } catch {
+          // Malformed settings.json — leave it alone
+        }
+      }
 
-      const settings = existsSync(settingsPath)
-        ? JSON.parse(readFileSync(settingsPath, "utf-8"))
+      // ── Register plugin marketplace in .claude/settings.local.json ──────────
+      // settings.local.json is per-user (gitignored by Claude Code convention),
+      // which is right for an absolute path pointing at a locally-cloned plugin.
+      const localSettingsPath = join(claudeDir, "settings.local.json");
+      const localSettings = existsSync(localSettingsPath)
+        ? JSON.parse(readFileSync(localSettingsPath, "utf-8"))
         : {};
 
-      settings.hooks = settings.hooks || {};
-
-      settings.hooks.UserPromptSubmit = [
-        {
-          matcher: "",
-          hooks: [
-            {
-              type: "command",
-              command: `"${PLUGIN_HOOKS}/evaluate-skills"`,
-              timeout: 10000,
-            },
-          ],
+      localSettings.extraKnownMarketplaces = localSettings.extraKnownMarketplaces || {};
+      localSettings.extraKnownMarketplaces["symbiopowers-marketplace"] = {
+        source: {
+          source: "directory",
+          path: pluginDir,
         },
-      ];
+      };
 
-      settings.hooks.PreToolUse = [
-        {
-          matcher: "Bash",
-          hooks: [
-            {
-              type: "command",
-              command: `"${PLUGIN_HOOKS}/guard-baseline"`,
-              timeout: 5000,
-            },
-          ],
-        },
-      ];
+      localSettings.enabledPlugins = localSettings.enabledPlugins || {};
+      localSettings.enabledPlugins["symbiopowers@symbiopowers-marketplace"] = true;
 
-      writeJson(settingsPath, settings);
-      console.log(green("  Created .claude/settings.json with hooks"));
-      console.log(dim(`  Tip: also run: claude plugin install symbiopowers`));
+      writeJson(localSettingsPath, localSettings);
+      console.log(green("  Registered plugin in .claude/settings.local.json"));
+      console.log(dim("  Skills, agents and hooks will auto-load on next session"));
     },
   },
 
@@ -243,9 +278,16 @@ function updateGitignore() {
     : "";
 
   // plugins/symbiopowers is a git clone — should be gitignored
-  if (content.includes("plugins/symbiopowers")) return;
+  // .claude/settings.local.json contains a per-user absolute path — also gitignore
+  const entries = [];
+  if (!content.includes("plugins/symbiopowers")) entries.push("plugins/symbiopowers/");
+  if (!content.includes(".claude/settings.local.json"))
+    entries.push(".claude/settings.local.json");
 
-  const block = "\n# symbiopowers (local plugin clone)\nplugins/symbiopowers/\n";
+  if (entries.length === 0) return;
+
+  const block = "\n# symbiopowers (local plugin clone + per-user settings)\n" +
+    entries.join("\n") + "\n";
   writeFileSync(gitignorePath, content.trimEnd() + "\n" + block);
   console.log(green("  Updated .gitignore"));
 }
