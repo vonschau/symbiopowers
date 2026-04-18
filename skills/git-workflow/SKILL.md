@@ -1,7 +1,6 @@
 ---
 name: git-workflow
-description: |
-  Use for Symbio orchestrator repos when starting or resuming agent work: branch naming, baseline vs feature branches, draft PR lifecycle, and session guardrails. Examples: <example>Context: User opens a new chat on branch feature/auth. user: "Add rate limiting to the API" assistant: Before editing files, I need to confirm — continue on feature/auth or create a new branch from main? <commentary>Non-baseline requires the single mandatory branch question before work.</commentary></example> <example>Context: User is on main. user: "Fix the typo in README" assistant: I'll create chore/readme-typo from main, then apply the fix. After the commit I'll open a draft PR if none exists. <commentary>Baseline checkout requires auto-creating an appropriate prefixed branch first.</commentary></example>
+description: "Use for Symbio orchestrator repos when starting or resuming agent work: branch naming, baseline versus feature branches, draft PR lifecycle, and session guardrails."
 ---
 
 # Git workflow (Symbio orchestrator)

@@ -1,7 +1,6 @@
 ---
 name: verification-before-completion
-description: |
-  Mandatory gate before claiming any work is done. Forces fresh execution of verification commands, reading their output, and confirming it matches the claim. Prevents the most common agent failure mode: asserting completion without evidence. Examples: <example>Context: Agent has implemented a feature and wants to report completion. user: "Is it done?" assistant: Let me verify before answering. I'll run the test suite, build, and linter now — not cite earlier results. I'll read the output and confirm every check passes before claiming done. <commentary>Fresh evidence, not memory of earlier runs.</commentary></example> <example>Context: Agent fixed a bug and says "all tests pass." user: "Are you sure?" assistant: I should not have claimed that without showing evidence. Let me run the tests right now, show you the output, and let the results speak. <commentary>A claim without fresh evidence is a lie, even if it happens to be true.</commentary></example>
+description: "Mandatory gate before claiming any work is done. Run verification commands fresh, read their output, and confirm it matches the claim so completion is always backed by current evidence."
 ---
 
 # Verification before completion

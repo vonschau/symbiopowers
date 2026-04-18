@@ -1,7 +1,6 @@
 ---
 name: finishing-a-development-branch
-description: |
-  Use when a development branch is complete and ready to merge or submit for final review. Covers end-of-branch verification: tests pass, base branch determined, workflow decided (merge vs PR), execution, and result verification. Triggers a compound-retrospective for lessons learned. Examples: <example>Context: All plan tasks are done, tests pass, PR is in draft. user: "Wrap up this branch" assistant: I'll run the finishing checklist: verify tests, check base branch from manifest, mark the PR ready, and run a compound-retrospective before closing out. <commentary>Structured closeout prevents forgotten steps.</commentary></example> <example>Context: Feature branch is done but user is unsure whether to merge directly. user: "Should I merge or PR this?" assistant: I'll check the git-workflow rules. This repo requires PRs to baseline branches. I'll mark the draft PR ready and note the reviewers. Direct merge is not permitted here. <commentary>Workflow decision follows repo policy, not convenience.</commentary></example>
+description: "Use when a development branch is complete and ready for final verification, PR preparation, or merge. Run the closeout checklist: verify work, choose the correct workflow, execute it, and capture lessons learned."
 ---
 
 # Finishing a development branch
@@ -20,6 +19,11 @@ Branch completion is not just "push and merge." This skill provides a structured
 - You are ready to transition from draft PR to ready-for-review or merge
 - A user says "wrap up," "finish this branch," "merge this," or similar
 - You are about to context-switch away from a long-running branch
+
+## Trigger examples
+
+- "Wrap up tuhle branch a připrav ji na review."
+- "Dokončili jsme plán, zavři branch správným workflow."
 
 ## Workflow
 

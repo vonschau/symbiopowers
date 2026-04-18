@@ -1,7 +1,6 @@
 ---
 name: requesting-code-review
-description: |
-  Use when dispatching a code review to another agent or reviewer. Craft a precise review request with what changed, why, base/head refs, and the relevant plan section. Early and frequent reviews catch cascading issues before they compound. Examples: <example>Context: Agent completed task 2 of 5 in an implementation plan. user: (internal trigger) assistant: I'll request review now with the diff scope, the spec section for task 2, and the acceptance criteria. Catching issues at task 2 prevents ripple effects into tasks 3-5. <commentary>Review early, not just at the end.</commentary></example> <example>Context: A security-sensitive change was made to auth middleware. user: "Get this reviewed" assistant: I'll dispatch review with the specific threat model from the spec, the diff, and a note that this is security-critical so the reviewer applies appropriate scrutiny. <commentary>Context about risk level helps the reviewer allocate attention correctly.</commentary></example>
+description: "Use when dispatching a code review to another agent or reviewer. Craft a precise review request with what changed, why it changed, the relevant refs, and the plan or acceptance context needed for an effective review."
 ---
 
 # Requesting code review

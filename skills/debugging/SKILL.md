@@ -1,7 +1,6 @@
 ---
 name: debugging
-description: |
-  Use when diagnosing bugs, unexpected behavior, or production issues. Enforces a two-phase approach: first understand the problem completely (reproduce, isolate, gather evidence, document root cause), then and only then propose a fix. Prevents the "just one quick fix" pattern that hides bugs behind new bugs. Examples: <example>Context: User reports intermittent 500 errors on the /api/users endpoint. user: "The users endpoint is broken" assistant: Let me reproduce this first. I'll call the endpoint with the same parameters, check the logs for the error pattern, and isolate whether it's the database query, the serialization, or the middleware. I won't propose a fix until I can explain exactly why it fails. <commentary>Diagnosis before treatment. Always.</commentary></example> <example>Context: Test suite passes locally but fails in CI. user: "CI is broken, can you fix it?" assistant: 'Broken CI' is a symptom, not a diagnosis. Let me compare the CI environment with local — node version, env vars, installed dependencies, test ordering. The fix depends on the actual cause. <commentary>Environment differences are a common root cause class. Investigate, don't guess.</commentary></example>
+description: "Use when diagnosing bugs, unexpected behavior, or production issues. Enforces a two-phase approach: first understand the problem completely, then and only then propose a fix that addresses the root cause."
 ---
 
 # Debugging
@@ -27,6 +26,11 @@ description: |
 - The cause is already known and documented (just fix it)
 - Typos, obvious syntax errors, missing imports (just fix it)
 - Feature requests disguised as bug reports (use `brainstorming`)
+
+## Trigger examples
+
+- "CI je rozbité, zjisti proč."
+- "Endpoint občas vrací 500 a nevíme proč."
 
 ## Workflow
 

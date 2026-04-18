@@ -1,11 +1,6 @@
 ---
 name: using-symbiopowers
-description: |
-  Gateway skill — auto-loaded at session start via hook.
-  Teaches the agent how to discover and use all symbiopowers skills.
-  <example>
-  This skill is injected automatically. You do not invoke it manually.
-  </example>
+description: "Gateway skill auto-loaded at session start via hook. Teaches the agent how to discover and use all symbiopowers skills. This skill is injected automatically and should not be invoked manually."
 ---
 
 # Using Symbiopowers

@@ -1,7 +1,6 @@
 ---
 name: project-init
-description: |
-  Initialize or refresh the symbiopowers knowledge base for a project. Runs in two modes: (1) Full init when docs/_index.md is missing — scaffolds the directory tree, deep-scans the project, populates every doc file. (2) Refresh when docs/ already exists — audits for gaps, updates stale content, ensures settings and CLAUDE.md are current. Idempotent — safe to run repeatedly. Examples: <example>Context: New project with no docs/ directory. user: "Initialize symbiopowers" assistant: I'll scaffold the docs/ structure, scan your codebase, and populate the knowledge base with everything I discover. <commentary>Full init from scratch — all phases run sequentially.</commentary></example> <example>Context: Project already initialized, user wants to update. user: "/project-init" assistant: Knowledge base exists. I'll audit for gaps, sync with codebase changes, and ensure settings are current. <commentary>Refresh mode — incremental, not destructive.</commentary></example>
+description: "Initialize or refresh the symbiopowers knowledge base for a project. Use full init when docs/_index.md is missing, or refresh when docs already exist and need gap checks, updates, and settings synchronization."
 ---
 
 # Project init

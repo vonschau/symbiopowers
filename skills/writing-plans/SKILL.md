@@ -1,7 +1,6 @@
 ---
 name: writing-plans
-description: |
-  Use after a spec has been approved to decompose it into a concrete, ordered implementation plan with bite-sized tasks. Produces a plan document under docs/ that any developer (human or agent) can follow without needing additional context. Examples: <example>Context: Approved spec for adding webhook support. user: "Write an implementation plan for the webhook spec" assistant: I'll read the spec, identify the file structure needed, then break this into tasks that each take 2-5 minutes. The plan goes under docs/plans/. <commentary>Plan decomposition is a distinct step from spec writing.</commentary></example> <example>Context: Large spec covering auth + permissions. user: "Plan this out" assistant: This spec has two natural phases — auth mechanism first, then permission layer on top. I'll split into two plan files so each can be executed independently. <commentary>Large specs get split into multiple plans, not one giant plan.</commentary></example>
+description: "Use after a spec has been approved to decompose it into a concrete, ordered implementation plan with bite-sized tasks. Produce a plan under docs/plans that a human or agent can execute without extra context."
 ---
 
 # Writing plans
