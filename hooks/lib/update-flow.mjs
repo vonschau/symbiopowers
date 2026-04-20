@@ -3,8 +3,12 @@
 // repo. No module-level state. All external commands route through git/gh.
 
 import { execSync, execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { resolveWorktreeDir } from "./paths.mjs";
+import { writeStateJSONAtomic } from "./state.mjs";
+
+const FEATURE_BRANCH = "chore/symbiopowers-update";
 
 /**
  * Run preflight safety checks. Returns `{ ok: true, baseline }` or
@@ -59,6 +63,161 @@ export function runPreflight({ consumerRoot, pluginRoot, env = process.env }) {
 
 function fail(reason, userMessage) {
   return { ok: false, reason, userMessage };
+}
+
+/**
+ * Create or reuse the update worktree at <consumerRoot>/.git/symbiopowers-worktree,
+ * with `chore/symbiopowers-update` checked out from origin/<baseline>. If an
+ * orphan directory exists from a previous crashed run, it is removed and
+ * replaced.
+ */
+export function createOrReuseWorktree({ consumerRoot, baseline }) {
+  const worktreePath = resolveWorktreeDir(consumerRoot);
+
+  // Fetch baseline so we have an up-to-date reference to base from.
+  execFileSync("git", ["fetch", "origin", baseline], {
+    cwd: consumerRoot,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+  // If git already tracks a worktree at this path (result of a previous
+  // clean run), `git worktree list` will mention it.
+  const list = execFileSync("git", ["worktree", "list", "--porcelain"], {
+    cwd: consumerRoot,
+  })
+    .toString();
+  const worktreeKnown = list.includes(worktreePath);
+
+  if (worktreeKnown) {
+    // Reuse: reset branch to baseline HEAD so we start clean.
+    execFileSync("git", ["-C", worktreePath, "reset", "--hard", `origin/${baseline}`], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    return { worktreePath };
+  }
+
+  // Not known to git. Remove any orphan dir so worktree-add succeeds.
+  if (existsSync(worktreePath)) {
+    // Prune first in case git has stale metadata referring to it.
+    try {
+      execFileSync("git", ["worktree", "prune"], {
+        cwd: consumerRoot,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+    } catch {}
+    rmSync(worktreePath, { recursive: true, force: true });
+  }
+
+  execFileSync(
+    "git",
+    [
+      "worktree",
+      "add",
+      "-B",
+      FEATURE_BRANCH,
+      worktreePath,
+      `origin/${baseline}`,
+    ],
+    { cwd: consumerRoot, stdio: ["ignore", "pipe", "pipe"] },
+  );
+
+  return { worktreePath };
+}
+
+/** Fetch --tags and checkout the new tag on the plugin clone (detached HEAD). */
+export function updatePluginClone({ pluginRoot, tag }) {
+  execFileSync("git", ["fetch", "--tags", "origin"], {
+    cwd: pluginRoot,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  execFileSync("git", ["checkout", tag], {
+    cwd: pluginRoot,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+}
+
+/** Commit version.json bump inside the worktree with a machine identity. */
+export function commitVersionBump({ worktreePath, old, newVer }) {
+  execFileSync("git", ["add", ".symbiopowers/version.json"], {
+    cwd: worktreePath,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  execFileSync(
+    "git",
+    [
+      "-c", "user.name=symbiopowers",
+      "-c", "user.email=symbiopowers@local",
+      "commit",
+      "-m", `chore(symbiopowers): update ${old} → ${newVer}`,
+    ],
+    { cwd: worktreePath, stdio: ["ignore", "pipe", "pipe"] },
+  );
+}
+
+/**
+ * Push the update branch and open (or leave alone) the PR. Force-with-lease
+ * is used on push so concurrent runs fail fast instead of clobbering each
+ * other.
+ */
+export function pushAndOpenPR({
+  worktreePath,
+  consumerRoot,
+  tag,
+  old,
+  newVer,
+  releaseBody,
+  baseline,
+}) {
+  execFileSync(
+    "git",
+    ["push", "-u", "origin", FEATURE_BRANCH, "--force-with-lease"],
+    { cwd: worktreePath, stdio: ["ignore", "pipe", "pipe"] },
+  );
+
+  // Check whether a PR is already open for this branch. `gh pr list` prints
+  // either [] or a JSON array — we only care about non-empty.
+  const listOut = execFileSync(
+    "gh",
+    ["pr", "list", "--state", "open", "--head", FEATURE_BRANCH, "--json", "number"],
+    { cwd: consumerRoot, stdio: ["ignore", "pipe", "pipe"] },
+  ).toString();
+  const hasOpenPr = (() => {
+    try {
+      const arr = JSON.parse(listOut);
+      return Array.isArray(arr) && arr.length > 0;
+    } catch {
+      return false;
+    }
+  })();
+
+  if (hasOpenPr) return { created: false };
+
+  execFileSync(
+    "gh",
+    [
+      "pr", "create",
+      "--title", `chore(symbiopowers): update ${old} → ${newVer}`,
+      "--body", releaseBody || "",
+      "--base", baseline,
+      "--head", FEATURE_BRANCH,
+    ],
+    { cwd: consumerRoot, stdio: ["ignore", "pipe", "pipe"] },
+  );
+
+  return { created: true };
+}
+
+/** Write .symbiopowers/version.json inside the worktree atomically. */
+export function writeVersionMarker({ worktreePath, tag, sha, installedAt }) {
+  const dir = join(worktreePath, ".symbiopowers");
+  mkdirSync(dir, { recursive: true });
+  const markerPath = join(dir, "version.json");
+  writeStateJSONAtomic(markerPath, {
+    installedVersion: tag.replace(/^v/, ""),
+    installedAt: installedAt ?? new Date().toISOString(),
+    sourceTag: tag,
+    sourceSha: sha,
+  });
 }
 
 function tryGit(cwd, args) {
