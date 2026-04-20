@@ -1,3 +1,7 @@
 node_modules/
 vendor/
 .DS_Store
+
+# Self-update hook state written into cloned installations; never relevant
+# for the upstream plugin repo itself.
+/.state/

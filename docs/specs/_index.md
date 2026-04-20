@@ -9,4 +9,5 @@ Feature specifications and design documents.
 
 <!-- Entries are added automatically as specs are created. -->
 
-_No specs documented yet._
+- [2026-04-10 — context-loader subagent for deep MOC traversal](2026-04-10-context-loader-subagent.md) — every non-trivial prompt triggers a filtered walk of the `docs/` MOC before reasoning.
+- [2026-04-20 — plugin self-update + uninstall](2026-04-20-plugin-self-update.md) — weekly version check via SessionStart hook; auto-opens a ready-for-review PR in the consumer project on new release; `npx symbiopowers uninstall` companion.

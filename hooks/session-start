@@ -11,6 +11,55 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
+# ── State dir resolution mirrors hooks/lib/paths.mjs ─────────────────────────
+# Local-clone / cursor-fallback → <PLUGIN_ROOT>/.state
+# Marketplace-cache / unknown   → <HOME>/.claude/plugins/symbiopowers-state
+# We detect marketplace-cache by path pattern; everything else uses
+# <PLUGIN_ROOT>/.state (creating it if missing).
+CANONICAL_ROOT="$(cd -P "${PLUGIN_ROOT}" && pwd)"
+case "${CANONICAL_ROOT}" in
+  */.claude/plugins/cache/*)
+    STATE_DIR="${HOME}/.claude/plugins/symbiopowers-state"
+    ;;
+  *)
+    STATE_DIR="${PLUGIN_ROOT}/.state"
+    ;;
+esac
+mkdir -p "${STATE_DIR}" 2>/dev/null || true
+
+# ── Background self-update check ─────────────────────────────────────────────
+# Fire-and-forget; the check script is atomic/locked so concurrent sessions
+# are safe. Any user-visible output is surfaced via the notification marker,
+# read below on the NEXT session start (worst case: one session delay).
+if command -v node >/dev/null 2>&1 \
+   && [ -f "${PLUGIN_ROOT}/hooks/check-update.mjs" ]; then
+  nohup node "${PLUGIN_ROOT}/hooks/check-update.mjs" \
+    >>"${STATE_DIR}/update.log" 2>&1 &
+  disown 2>/dev/null || true
+fi
+
+# ── Consume any pending update notification ──────────────────────────────────
+# Crash-recovery: a .consumed-*.txt from a prior interrupted run is also
+# reclaimed and surfaced once.
+NOTIFICATION=""
+NOTIFY_LIVE="${STATE_DIR}/update-notification.txt"
+if [ -f "${NOTIFY_LIVE}" ]; then
+  NOTIFICATION=$(cat "${NOTIFY_LIVE}")
+  # Atomic: rename-then-delete so a crash here leaves a consumed-* file
+  # that the next session reclaims.
+  CONSUMED="${STATE_DIR}/update-notification.consumed-$(date +%s).txt"
+  mv -f "${NOTIFY_LIVE}" "${CONSUMED}" 2>/dev/null || true
+  rm -f "${CONSUMED}" 2>/dev/null || true
+fi
+# Reclaim any orphaned consumed-* files left by a prior crash.
+for f in "${STATE_DIR}"/update-notification.consumed-*.txt; do
+  [ -f "$f" ] || continue
+  if [ -z "${NOTIFICATION}" ]; then
+    NOTIFICATION=$(cat "$f")
+  fi
+  rm -f "$f" 2>/dev/null || true
+done
+
 escape_for_json() {
     local s="$1"
     s="${s//\\/\\\\}"
@@ -31,6 +80,12 @@ else
     using_content=$(cat "${PLUGIN_ROOT}/skills/using-symbiopowers/SKILL.md" 2>&1 || echo "Error reading using-symbiopowers skill")
     using_escaped=$(escape_for_json "$using_content")
     content="You have symbiopowers installed.\n\n${using_escaped}"
+fi
+
+# Prepend any update notification so the user sees it immediately.
+if [ -n "${NOTIFICATION}" ]; then
+    notify_escaped=$(escape_for_json "${NOTIFICATION}")
+    content="[symbiopowers update] ${notify_escaped}\n\n${content}"
 fi
 
 # Try ALL output channels to work around platform differences.

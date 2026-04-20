@@ -368,8 +368,44 @@ cp plugins/symbiopowers/hooks/hooks-codex.json .codex/hooks.json
 #### Gemini CLI
 
 ```bash
-gemini extensions install https://github.com/SYMBIO/symbiopowers
+gemini extensions install https://github.com/SYMBIO/symbiopowers --auto-update --consent
 ```
+
+Requires **Gemini CLI ≥ 0.37** (for the `--auto-update` flag). Gemini manages the extension's updates natively after install; symbiopowers' own self-update hook does not touch Gemini installs.
+
+---
+
+## Auto-update
+
+After install, the plugin checks GitHub for a new release **once every ≈ 7 days** at session start (SessionStart hook). The check is a pure script — no LLM, no agent — and runs in the background so it never blocks session startup.
+
+When a newer release exists and the install is a project-local git clone (the default via `npx symbiopowers install`), the hook:
+
+1. Creates a temporary `git worktree` at `.git/symbiopowers-worktree/` based on the consumer project's baseline branch. **Your current working tree is never touched.**
+2. Pulls the new tag on the plugin clone and rewrites `.symbiopowers/version.json`.
+3. Commits on a new branch `chore/symbiopowers-update`.
+4. Pushes and opens a **ready-for-review** PR against the baseline, titled `chore(symbiopowers): update <old> → <new>`.
+5. Queues a notification that appears in the next session's context.
+
+For Claude Code marketplace-cache installs the hook can only notify (Claude manages that cache). For Gemini extensions, Gemini updates itself via `--auto-update`.
+
+If anything in the preflight fails (no `gh` CLI, no `github.com` origin, protected baseline, marker file untracked, etc.), the hook writes a notification and exits without touching your repo.
+
+---
+
+## Uninstall
+
+```bash
+npx github:SYMBIO/symbiopowers uninstall
+```
+
+Driven by the ownership manifest at `.symbiopowers/installed-files.json` — reversal is deterministic, not heuristic. The uninstaller:
+
+- Removes `plugins/symbiopowers/`, any `.cursor/plugins/symbiopowers` symlink, `.codex/hooks.json` (restores the pre-install backup if one exists), and the installer-written keys from `.claude/settings.local.json`.
+- Runs `gemini extensions uninstall symbiopowers` if the Gemini extension was installed.
+- Removes the `# symbiopowers` gitignore block, with a defensive check that refuses to remove the block if any line was modified since install.
+- **Leaves `docs/`, `CLAUDE.md`, and `AGENTS.md` intact.**
+- Does NOT create a commit — you decide whether to commit the removal.
 
 ## First use
 
