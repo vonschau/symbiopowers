@@ -2,7 +2,7 @@
 
 import { checkbox, confirm } from "@inquirer/prompts";
 import { execSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync, readFileSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -446,7 +446,9 @@ async function runUninstall() {
   console.log();
   console.log(dim("  The following are kept intact: docs/, CLAUDE.md, AGENTS.md.\n"));
 
-  const proceed = await confirm({ message: "Proceed?", default: false });
+  const proceed = process.env.SYMBIO_AUTO_CONFIRM
+    ? true
+    : await confirm({ message: "Proceed?", default: false });
   if (!proceed) {
     console.log(yellow("\n  Cancelled.\n"));
     process.exit(0);
@@ -478,17 +480,22 @@ async function runUninstall() {
   }
 
   // 6. Clean up .symbiopowers/ itself.
-  const markerPath = join(TARGET, ".symbiopowers", "version.json");
-  const manifestPath = join(TARGET, ".symbiopowers", "installed-files.json");
+  const symbiopowersDir = join(TARGET, ".symbiopowers");
+  const markerPath = join(symbiopowersDir, "version.json");
+  const manifestPath = join(symbiopowersDir, "installed-files.json");
   try { rmSync(markerPath, { force: true }); } catch {}
   try { rmSync(manifestPath, { force: true }); } catch {}
-  // Also remove backups dir if empty.
-  try { rmSync(join(TARGET, ".symbiopowers", "backups"), { recursive: true, force: true }); } catch {}
+  try { rmSync(join(symbiopowersDir, "backups"), { recursive: true, force: true }); } catch {}
+  // If the dir is now empty, remove it. If the user put something there,
+  // leave it.
   try {
-    rmSync(join(TARGET, ".symbiopowers"), { recursive: false });
-  } catch {
-    // Dir not empty (e.g. user put something there) — leave it.
-  }
+    if (fsExists(symbiopowersDir)) {
+      const leftover = readdirSync(symbiopowersDir);
+      if (leftover.length === 0) {
+        rmSync(symbiopowersDir, { recursive: true, force: true });
+      }
+    }
+  } catch {}
 
   console.log(green("\n  symbiopowers uninstalled."));
   console.log(dim("  Docs, CLAUDE.md, and AGENTS.md were not touched.\n"));
@@ -530,16 +537,23 @@ async function main() {
     process.exit(1);
   }
 
-  // Platform selection
-  const selected = await checkbox({
-    message: "Select platforms to install for:",
-    choices: Object.entries(platforms).map(([key, p]) => ({
-      name: `${p.name} — ${dim(p.description)}`,
-      value: key,
-      checked: true,
-    })),
-    required: true,
-  });
+  // Platform selection — an env var lets tests bypass the interactive prompt.
+  let selected;
+  if (process.env.SYMBIO_PRESELECTED_PLATFORMS) {
+    selected = process.env.SYMBIO_PRESELECTED_PLATFORMS.split(",")
+      .map((s) => s.trim())
+      .filter((s) => s && Object.prototype.hasOwnProperty.call(platforms, s));
+  } else {
+    selected = await checkbox({
+      message: "Select platforms to install for:",
+      choices: Object.entries(platforms).map(([key, p]) => ({
+        name: `${p.name} — ${dim(p.description)}`,
+        value: key,
+        checked: true,
+      })),
+      required: true,
+    });
+  }
 
   if (selected.length === 0) {
     console.log(yellow("\n  No platforms selected. Nothing to do.\n"));
@@ -577,12 +591,14 @@ async function main() {
   // Commit installation files
   console.log(bold("\n  Installation complete!\n"));
 
-  const shouldCommit = await confirm({
-    message: "Commit the installation files?",
-    default: true,
-  });
+  const shouldCommit = process.env.SYMBIO_SKIP_COMMIT
+    ? false
+    : await confirm({
+        message: "Commit the installation files?",
+        default: true,
+      });
 
-  if (shouldCommit && !process.env.SYMBIO_SKIP_COMMIT) {
+  if (shouldCommit) {
     try {
       execSync("git add -A", { cwd: TARGET, stdio: "ignore" });
       execSync(
