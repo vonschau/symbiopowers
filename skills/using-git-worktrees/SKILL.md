@@ -28,8 +28,8 @@ Do **not** use when:
 
 ## Trigger examples
 
-- "Připrav izolované workspace pro tři paralelní agenty."
-- "Potřebuju dělat hotfix na release branchi a zároveň pokračovat na feature branchi."
+- "Set up isolated workspaces for three parallel agents."
+- "I need to work on a hotfix for the release branch while continuing on the feature branch."
 
 ## Workflow
 

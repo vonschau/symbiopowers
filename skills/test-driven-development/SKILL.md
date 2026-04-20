@@ -27,8 +27,8 @@ description: "Use when writing or changing production code to enforce RED-GREEN-
 
 ## Trigger examples
 
-- "Implementuj validaci emailu test-first."
-- "Oprav bug tak, že nejdřív napíšeš failing test."
+- "Implement email validation test-first."
+- "Fix the bug, but write the failing test first."
 
 ## Workflow
 

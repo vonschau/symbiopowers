@@ -24,8 +24,8 @@ Do **not** use when tasks are deeply entangled and require shared evolving state
 
 ## Trigger examples
 
-- "Implementuj tenhle plán task po tasku přes fresh subagenty."
-- "Pokračuj v plánu, ale každou část dej novému subagentovi a zreviduj výsledek."
+- "Implement this plan task by task using fresh subagents."
+- "Continue with the plan, but give each part to a new subagent and review the result."
 
 ## Workflow
 

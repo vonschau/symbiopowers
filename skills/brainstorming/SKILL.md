@@ -28,8 +28,8 @@ description: "Use when a user brings a new feature, design question, or architec
 
 ## Trigger examples
 
-- "Navrhni, jak udělat realtime notifikace, ještě nekóduj."
-- "Potřebujeme rozhodnout, jestli na to stačí cache, nebo máme přidat Redis."
+- "Design how to add real-time notifications, but do not write code yet."
+- "We need to decide whether cache is enough here or if we should add Redis."
 
 ## Workflow
 

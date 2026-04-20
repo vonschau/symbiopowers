@@ -22,8 +22,8 @@ Branch completion is not just "push and merge." This skill provides a structured
 
 ## Trigger examples
 
-- "Wrap up tuhle branch a připrav ji na review."
-- "Dokončili jsme plán, zavři branch správným workflow."
+- "Wrap up this branch and prepare it for review."
+- "We finished the plan. Close out the branch using the correct workflow."
 
 ## Workflow
 

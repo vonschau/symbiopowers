@@ -29,8 +29,8 @@ description: "Use when diagnosing bugs, unexpected behavior, or production issue
 
 ## Trigger examples
 
-- "CI je rozbité, zjisti proč."
-- "Endpoint občas vrací 500 a nevíme proč."
+- "CI is broken. Find out why."
+- "This endpoint sometimes returns 500 and we do not know why."
 
 ## Workflow
 
