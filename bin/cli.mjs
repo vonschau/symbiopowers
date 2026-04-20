@@ -5,6 +5,13 @@ import { execSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync, readFileSync, symlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  writeVersionMarkerFromClone,
+  createEmptyManifest,
+  writeInstalledFilesManifest,
+  runGitignorePreflight,
+  backupBeforeReplace,
+} from "./lib/installer.mjs";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const PLUGIN_ROOT = resolve(__dirname, "..");
@@ -91,10 +98,13 @@ const platforms = {
   "claude-code": {
     name: "Claude Code",
     description: "registers plugin marketplace — skills, agents and hooks auto-load",
-    install() {
+    install({ manifest }) {
       console.log(green("  Installing for Claude Code..."));
 
       const pluginDir = ensurePluginClone(); // absolute path
+      if (!manifest.filesCreated.includes("plugins/symbiopowers")) {
+        manifest.filesCreated.push("plugins/symbiopowers");
+      }
 
       const claudeDir = join(TARGET, ".claude");
       ensureDir(claudeDir);
@@ -145,6 +155,17 @@ const platforms = {
       localSettings.enabledPlugins["symbiopowers@symbiopowers-marketplace"] = true;
 
       writeJson(localSettingsPath, localSettings);
+
+      // Record every key we touched so uninstall can reverse it precisely.
+      manifest.jsonKeysWritten.push({
+        file: ".claude/settings.local.json",
+        path: "extraKnownMarketplaces.symbiopowers-marketplace",
+      });
+      manifest.jsonKeysWritten.push({
+        file: ".claude/settings.local.json",
+        path: "enabledPlugins.symbiopowers@symbiopowers-marketplace",
+      });
+
       console.log(green("  Registered plugin in .claude/settings.local.json"));
       console.log(dim("  Skills, agents and hooks will auto-load on next session"));
     },
@@ -153,10 +174,13 @@ const platforms = {
   cursor: {
     name: "Cursor",
     description: "Plugin symlink into .cursor/plugins/",
-    install() {
+    install({ manifest }) {
       console.log(green("  Installing for Cursor..."));
 
       ensurePluginClone();
+      if (!manifest.filesCreated.includes("plugins/symbiopowers")) {
+        manifest.filesCreated.push("plugins/symbiopowers");
+      }
 
       // Symlink from .cursor/plugins/symbiopowers → ../../plugins/symbiopowers
       const cursorPluginsDir = join(TARGET, ".cursor", "plugins");
@@ -172,6 +196,7 @@ const platforms = {
           clonePlugin(symlinkPath);
           console.log(green("  Plugin cloned to .cursor/plugins/symbiopowers"));
         }
+        manifest.filesCreated.push(".cursor/plugins/symbiopowers");
       } else {
         console.log(dim("  .cursor/plugins/symbiopowers already exists"));
       }
@@ -181,16 +206,21 @@ const platforms = {
   codex: {
     name: "Codex",
     description: "Workspace plugin + hooks.json",
-    install() {
+    install({ manifest }) {
       console.log(green("  Installing for Codex..."));
 
       ensurePluginClone();
+      if (!manifest.filesCreated.includes("plugins/symbiopowers")) {
+        manifest.filesCreated.push("plugins/symbiopowers");
+      }
 
-      // Create .agents/plugins/marketplace.json
+      // Create .agents/plugins/marketplace.json (backup if already exists).
       const agentsDir = join(TARGET, ".agents", "plugins");
       ensureDir(agentsDir);
 
       const marketplacePath = join(agentsDir, "marketplace.json");
+      backupBeforeReplace(TARGET, marketplacePath, manifest);
+
       const marketplace = {
         name: "symbiopowers-marketplace",
         plugins: [
@@ -207,15 +237,25 @@ const platforms = {
         ],
       };
       writeJson(marketplacePath, marketplace);
+      if (!manifest.filesReplaced.some((e) => e.file === ".agents/plugins/marketplace.json")) {
+        // Only track as "created" if it wasn't already in filesReplaced.
+        manifest.filesCreated.push(".agents/plugins/marketplace.json");
+      }
 
-      // Copy hooks config
+      // Copy hooks config (backup if already exists).
       const codexDir = join(TARGET, ".codex");
       ensureDir(codexDir);
+
+      const codexHooksPath = join(codexDir, "hooks.json");
+      backupBeforeReplace(TARGET, codexHooksPath, manifest);
 
       const hooksSource = join(TARGET, PLUGIN_DIR, "hooks", "hooks-codex.json");
       if (existsSync(hooksSource)) {
         const hooksContent = readFileSync(hooksSource, "utf-8");
-        writeFileSync(join(codexDir, "hooks.json"), hooksContent);
+        writeFileSync(codexHooksPath, hooksContent);
+        if (!manifest.filesReplaced.some((e) => e.file === ".codex/hooks.json")) {
+          manifest.filesCreated.push(".codex/hooks.json");
+        }
       }
 
       console.log(green("  Created .agents/plugins/marketplace.json"));
@@ -225,21 +265,25 @@ const platforms = {
 
   gemini: {
     name: "Gemini CLI",
-    description: "Extension install command",
-    install() {
+    description: "Extension install command (with --auto-update)",
+    install({ manifest }) {
       console.log(green("  Installing for Gemini CLI..."));
 
       ensurePluginClone();
+      if (!manifest.filesCreated.includes("plugins/symbiopowers")) {
+        manifest.filesCreated.push("plugins/symbiopowers");
+      }
 
       try {
-        execSync(`gemini extensions install "${REPO_URL}"`, {
-          stdio: "inherit",
-          cwd: TARGET,
-        });
-        console.log(green("  Gemini extension installed"));
+        execSync(
+          `gemini extensions install "${REPO_URL}" --auto-update --consent`,
+          { stdio: "inherit", cwd: TARGET },
+        );
+        console.log(green("  Gemini extension installed (auto-update enabled)"));
+        manifest.geminiExtension = true;
       } catch {
         console.log(yellow("  Could not run 'gemini extensions install'."));
-        console.log(dim("  Run manually: gemini extensions install " + REPO_URL));
+        console.log(dim("  Run manually: gemini extensions install " + REPO_URL + " --auto-update --consent"));
       }
     },
   },
@@ -269,7 +313,7 @@ function setupAgentsMd() {
 
 // ─── .gitignore updates ──────────────────────────────────────────────────────
 
-function updateGitignore() {
+function updateGitignore(manifest) {
   if (!isGitRepo()) return;
 
   const gitignorePath = join(TARGET, ".gitignore");
@@ -277,19 +321,27 @@ function updateGitignore() {
     ? readFileSync(gitignorePath, "utf-8")
     : "";
 
-  // plugins/symbiopowers is a git clone — should be gitignored
-  // .claude/settings.local.json contains a per-user absolute path — also gitignore
+  // plugins/symbiopowers is a git clone — should be gitignored.
+  // .claude/settings.local.json contains a per-user absolute path.
+  // .symbiopowers/backups/ holds pre-replace snapshots of files we touched.
+  // NOTE: .symbiopowers/ (the parent) is NOT added; version.json + manifest
+  // must be tracked for self-update to work.
   const entries = [];
-  if (!content.includes("plugins/symbiopowers")) entries.push("plugins/symbiopowers/");
-  if (!content.includes(".claude/settings.local.json"))
-    entries.push(".claude/settings.local.json");
+  if (!content.includes("plugins/symbiopowers/")) entries.push("plugins/symbiopowers/");
+  if (!content.includes(".claude/settings.local.json")) entries.push(".claude/settings.local.json");
+  if (!content.includes(".symbiopowers/backups/")) entries.push(".symbiopowers/backups/");
 
   if (entries.length === 0) return;
 
-  const block = "\n# symbiopowers (local plugin clone + per-user settings)\n" +
-    entries.join("\n") + "\n";
+  const marker = "# symbiopowers (local plugin clone + per-user settings)";
+  const block = "\n" + marker + "\n" + entries.join("\n") + "\n";
   writeFileSync(gitignorePath, content.trimEnd() + "\n" + block);
   console.log(green("  Updated .gitignore"));
+
+  if (manifest) {
+    manifest.gitignoreBlock.marker = marker;
+    manifest.gitignoreBlock.lines = entries;
+  }
 }
 
 // ─── Project init runner ─────────────────────────────────────────────────────
@@ -376,6 +428,15 @@ async function main() {
     process.exit(1);
   }
 
+  // Gitignore preflight — the self-update feature requires .symbiopowers/
+  // to be tracked. If the user's .gitignore rules would exclude it, abort.
+  const preflight = runGitignorePreflight(TARGET);
+  if (!preflight.ok) {
+    console.log(red("\n  Installation aborted: gitignore conflict."));
+    console.log(dim("  " + preflight.message + "\n"));
+    process.exit(1);
+  }
+
   // Platform selection
   const selected = await checkbox({
     message: "Select platforms to install for:",
@@ -394,9 +455,13 @@ async function main() {
 
   console.log("");
 
+  // Ownership manifest — threaded through every platform installer so
+  // uninstall is a deterministic reverse operation rather than heuristic.
+  const manifest = createEmptyManifest(selected);
+
   // Install each selected platform
   for (const key of selected) {
-    platforms[key].install();
+    platforms[key].install({ manifest });
     console.log("");
   }
 
@@ -404,7 +469,17 @@ async function main() {
   setupAgentsMd();
 
   // Update .gitignore
-  updateGitignore();
+  updateGitignore(manifest);
+
+  // Version marker — reads tag + sha from the cloned plugin and writes
+  // .symbiopowers/version.json in the consumer project.
+  const clonedPluginDir = join(TARGET, PLUGIN_DIR);
+  writeVersionMarkerFromClone(TARGET, clonedPluginDir);
+  manifest.filesCreated.push(".symbiopowers/version.json");
+
+  // Write the manifest last so it reflects every prior side effect.
+  writeInstalledFilesManifest(TARGET, manifest);
+  manifest.filesCreated.push(".symbiopowers/installed-files.json");
 
   // Commit installation files
   console.log(bold("\n  Installation complete!\n"));
@@ -414,7 +489,7 @@ async function main() {
     default: true,
   });
 
-  if (shouldCommit) {
+  if (shouldCommit && !process.env.SYMBIO_SKIP_COMMIT) {
     try {
       execSync("git add -A", { cwd: TARGET, stdio: "ignore" });
       execSync(
@@ -427,9 +502,11 @@ async function main() {
     }
   }
 
-  // Run project-init automatically
-  console.log(bold("  Initializing knowledge base...\n"));
-  runProjectInit(selected);
+  // Run project-init automatically (skippable for test harnesses).
+  if (!process.env.SYMBIO_SKIP_PROJECT_INIT) {
+    console.log(bold("  Initializing knowledge base...\n"));
+    runProjectInit(selected);
+  }
 }
 
 main().catch((err) => {
