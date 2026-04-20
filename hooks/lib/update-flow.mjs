@@ -16,7 +16,9 @@ const FEATURE_BRANCH = "chore/symbiopowers-update";
  */
 export function runPreflight({ consumerRoot, pluginRoot, env = process.env }) {
   // 1. Origin exists?
-  const originUrl = tryGit(consumerRoot, ["remote", "get-url", "origin"]);
+  // Read the raw configured URL, bypassing insteadOf rewrites, so we
+  // classify the forge from what the user actually configured.
+  const originUrl = tryGit(consumerRoot, ["config", "--get", "remote.origin.url"]);
   if (originUrl == null) {
     return fail("no-origin", "Consumer project has no `origin` remote.");
   }
