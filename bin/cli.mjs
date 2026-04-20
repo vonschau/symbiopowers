@@ -266,7 +266,7 @@ function getInitCommand(selectedPlatforms) {
     {
       key: "cursor",
       name: "Cursor",
-      cmd: `cursor-agent -p --force "${INIT_PROMPT}"`,
+      cmd: `cursor agent -p --force "${INIT_PROMPT}"`,
     },
     {
       key: "codex",
