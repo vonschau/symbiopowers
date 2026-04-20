@@ -9,3 +9,4 @@ How we write code in this project.
 - [Git](git.md) -- Commit messages, branch naming, PR template, and merge strategy.
 - [API Design](api-design.md) -- REST/GraphQL conventions, versioning, error format, and pagination.
 - [Code Review](code-review.md) -- Blocker vs nice-to-have, turnaround expectations, and checklist.
+- [Dependency Doctoring](dependency-doctoring.md) -- Rules for registering new runtime external-binary dependencies in `bin/lib/doctor.mjs` (required vs per-platform).
