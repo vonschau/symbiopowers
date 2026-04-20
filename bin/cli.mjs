@@ -17,6 +17,7 @@ import {
   restoreBackups,
   removeGitignoreBlock,
 } from "./lib/installer.mjs";
+import { diagnoseEnvironment } from "./lib/doctor.mjs";
 import { rmSync, existsSync as fsExists } from "node:fs";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
@@ -528,6 +529,36 @@ async function main() {
     process.exit(1);
   }
 
+  // Environment doctor — required tools (git, gh) must be present, or we
+  // abort with a clear install message. Per-platform CLIs only disable
+  // their corresponding checkbox entry.
+  const diag = diagnoseEnvironment();
+  if (!diag.ok) {
+    console.log(red("\n  Installation aborted: required tools are missing.\n"));
+    for (const tool of diag.missingRequired) {
+      console.log(`    ${red("✗")} ${bold(tool.name)} — ${tool.reason}`);
+      console.log(dim("      Install:"));
+      for (const line of tool.install.split("\n")) {
+        console.log(dim("        " + line.trim()));
+      }
+      console.log();
+    }
+    process.exit(1);
+  }
+
+  // Report optional platform CLIs that are missing — user-visible heads-up
+  // before the checkbox shows disabled rows.
+  const missingOptional = Object.entries(diag.platformTools).filter(
+    ([, t]) => !t.present,
+  );
+  if (missingOptional.length > 0) {
+    console.log(yellow("  Some platform CLIs were not found on PATH:"));
+    for (const [key, tool] of missingOptional) {
+      console.log(dim(`    - ${platforms[key].name}: ${tool.cli} (install it to enable this platform)`));
+    }
+    console.log();
+  }
+
   // Gitignore preflight — the self-update feature requires .symbiopowers/
   // to be tracked. If the user's .gitignore rules would exclude it, abort.
   const preflight = runGitignorePreflight(TARGET);
@@ -546,11 +577,16 @@ async function main() {
   } else {
     selected = await checkbox({
       message: "Select platforms to install for:",
-      choices: Object.entries(platforms).map(([key, p]) => ({
-        name: `${p.name} — ${dim(p.description)}`,
-        value: key,
-        checked: true,
-      })),
+      choices: Object.entries(platforms).map(([key, p]) => {
+        const tool = diag.platformTools[key];
+        const available = tool?.present ?? true;
+        return {
+          name: `${p.name} — ${dim(p.description)}`,
+          value: key,
+          checked: available,
+          disabled: available ? false : `(install ${tool.cli} first)`,
+        };
+      }),
       required: true,
     });
   }
