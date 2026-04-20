@@ -11,7 +11,13 @@ import {
   writeInstalledFilesManifest,
   runGitignorePreflight,
   backupBeforeReplace,
+  loadManifest,
+  removeFilesCreated,
+  removeJsonKeys,
+  restoreBackups,
+  removeGitignoreBlock,
 } from "./lib/installer.mjs";
+import { rmSync, existsSync as fsExists } from "node:fs";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const PLUGIN_ROOT = resolve(__dirname, "..");
@@ -407,15 +413,102 @@ function runProjectInit(selectedPlatforms) {
   }
 }
 
+// ─── Uninstall ───────────────────────────────────────────────────────────────
+
+async function runUninstall() {
+  console.log(bold("\n  symbiopowers uninstaller\n"));
+  console.log(dim(`  Target: ${TARGET}\n`));
+
+  const manifest = loadManifest(TARGET);
+  if (!manifest) {
+    console.log(red("  Cannot find ownership manifest at .symbiopowers/installed-files.json."));
+    console.log(dim("  Either the plugin wasn't installed by this CLI, or it's an older install."));
+    console.log(dim("  Uninstall manually or re-install first to regenerate the manifest.\n"));
+    process.exit(1);
+  }
+
+  // Summary
+  console.log(bold("  The following will be removed:"));
+  for (const rel of manifest.filesCreated) {
+    if (rel === ".symbiopowers/version.json" || rel === ".symbiopowers/installed-files.json") continue;
+    console.log(`    ${dim("file/dir:")} ${rel}`);
+  }
+  for (const entry of manifest.jsonKeysWritten) {
+    console.log(`    ${dim("json key:")} ${entry.file} → ${entry.path}`);
+  }
+  for (const entry of manifest.filesReplaced) {
+    const label = entry.backupPath ? "restore backup:" : "delete file:";
+    console.log(`    ${dim(label)} ${entry.file}`);
+  }
+  if (manifest.geminiExtension) {
+    console.log(`    ${dim("gemini extension:")} symbiopowers`);
+  }
+  console.log();
+  console.log(dim("  The following are kept intact: docs/, CLAUDE.md, AGENTS.md.\n"));
+
+  const proceed = await confirm({ message: "Proceed?", default: false });
+  if (!proceed) {
+    console.log(yellow("\n  Cancelled.\n"));
+    process.exit(0);
+  }
+
+  // 1. Remove files and directories.
+  removeFilesCreated(TARGET, manifest);
+
+  // 2. Remove JSON keys from shared config files.
+  removeJsonKeys(TARGET, manifest);
+
+  // 3. Restore or delete replaced files.
+  restoreBackups(TARGET, manifest);
+
+  // 4. Gemini extension.
+  if (manifest.geminiExtension) {
+    try {
+      execSync("gemini extensions uninstall symbiopowers", { stdio: "ignore" });
+    } catch {
+      // Already gone; ignore.
+    }
+  }
+
+  // 5. Gitignore block.
+  const gi = removeGitignoreBlock(TARGET, manifest);
+  if (!gi.removed && gi.reason === "block-modified") {
+    console.log(yellow("  Gitignore block modified since install; skipping removal."));
+    console.log(dim("  Remove entries manually from .gitignore.\n"));
+  }
+
+  // 6. Clean up .symbiopowers/ itself.
+  const markerPath = join(TARGET, ".symbiopowers", "version.json");
+  const manifestPath = join(TARGET, ".symbiopowers", "installed-files.json");
+  try { rmSync(markerPath, { force: true }); } catch {}
+  try { rmSync(manifestPath, { force: true }); } catch {}
+  // Also remove backups dir if empty.
+  try { rmSync(join(TARGET, ".symbiopowers", "backups"), { recursive: true, force: true }); } catch {}
+  try {
+    rmSync(join(TARGET, ".symbiopowers"), { recursive: false });
+  } catch {
+    // Dir not empty (e.g. user put something there) — leave it.
+  }
+
+  console.log(green("\n  symbiopowers uninstalled."));
+  console.log(dim("  Docs, CLAUDE.md, and AGENTS.md were not touched.\n"));
+}
+
 // ─── Main ────────────────────────────────────────────────────────────────────
 
 async function main() {
   const command = process.argv[2];
 
+  if (command === "uninstall") {
+    await runUninstall();
+    return;
+  }
+
   if (command !== "install") {
     console.log(bold("\n  symbiopowers\n"));
     console.log("  Usage:");
-    console.log(`    ${cyan("npx symbiopowers install")}  — install into current project\n`);
+    console.log(`    ${cyan("npx symbiopowers install")}    — install into current project`);
+    console.log(`    ${cyan("npx symbiopowers uninstall")}  — remove the plugin (leaves docs/ intact)\n`);
     process.exit(0);
   }
 
