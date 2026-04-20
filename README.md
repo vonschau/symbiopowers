@@ -279,13 +279,29 @@ If sync fails with "Missing agent files", ensure every path under `orchestrator-
 
 ## Installation
 
+### Prerequisites
+
+**Required (installer aborts if missing):**
+
+- `git` — plugin is distributed as a git clone
+- [`gh` CLI](https://cli.github.com/) authenticated via `gh auth login` — the self-update hook uses `gh api` for version checks (symbiopowers is a private repo, so anonymous API access fails) and `gh pr` to open update PRs
+
+**Optional (per-platform):** install only the CLIs for the agents you use. Missing CLIs disable the corresponding checkbox entry at install time:
+
+| Platform | Required CLI |
+|---|---|
+| Claude Code | `claude` |
+| Cursor | `cursor-agent` |
+| Codex | `codex` |
+| Gemini CLI | `gemini` ≥ 0.37 |
+
 ### Quick install (all platforms)
 
 ```bash
 npx github:SYMBIO/symbiopowers install
 ```
 
-Interactive prompt lets you select which platforms to install for (arrow keys + space to toggle, enter to confirm). All four are selected by default.
+Interactive prompt lets you select which platforms to install for (arrow keys + space to toggle, enter to confirm). All platforms with a detected CLI are selected by default; rows whose CLI is missing are visibly disabled.
 
 ### Platform-specific instructions
 
