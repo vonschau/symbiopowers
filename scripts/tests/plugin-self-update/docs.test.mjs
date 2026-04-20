@@ -31,8 +31,9 @@ describe("T25 — docs + gitignore + version bump", () => {
     expect(gi).toMatch(/^\/?\.state\/?$/m);
   });
 
-  it("package.json is bumped to 1.12.0 (feature minor for this PR)", () => {
+  it("package.json is at or after 1.12.0", () => {
     const pkg = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8"));
-    expect(pkg.version).toBe("1.12.0");
+    // Allow patch-level bumps (1.12.1, 1.12.2, ...) without updating this assertion.
+    expect(pkg.version).toMatch(/^1\.1[2-9]\.\d+$/);
   });
 });

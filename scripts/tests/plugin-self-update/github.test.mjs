@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { fetchLatestRelease } from "../../../hooks/lib/github.mjs";
+import {
+  fetchLatestRelease,
+  createGhApiFetch,
+} from "../../../hooks/lib/github.mjs";
 
 function makeFetch(impl) {
   return impl;
@@ -96,5 +99,72 @@ describe("fetchLatestRelease", () => {
     await fetchLatestRelease({ owner: "a", repo: "b", fetchImpl });
     const ua = capturedHeaders["User-Agent"] || capturedHeaders["user-agent"];
     expect(ua).toMatch(/symbiopowers/i);
+  });
+});
+
+describe("createGhApiFetch", () => {
+  function makeExec(impl) {
+    return impl;
+  }
+
+  it("transforms api.github.com URL into a gh api path", async () => {
+    let capturedArgs;
+    const execImpl = makeExec((cmd, args) => {
+      capturedArgs = { cmd, args };
+      return JSON.stringify({ tag_name: "v1.0.0" });
+    });
+    const ghFetch = createGhApiFetch(execImpl);
+    await ghFetch("https://api.github.com/repos/SYMBIO/symbiopowers/releases/latest");
+    expect(capturedArgs.cmd).toBe("gh");
+    expect(capturedArgs.args).toEqual(["api", "repos/SYMBIO/symbiopowers/releases/latest"]);
+  });
+
+  it("returns a Response-like object whose json() yields the gh stdout as parsed JSON", async () => {
+    const execImpl = makeExec(() => JSON.stringify({ tag_name: "v1.12.0", sha: "abc" }));
+    const ghFetch = createGhApiFetch(execImpl);
+    const res = await ghFetch("https://api.github.com/repos/a/b/releases/latest");
+    expect(res.ok).toBe(true);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ tag_name: "v1.12.0", sha: "abc" });
+  });
+
+  it("returns ok:false with a parsed status when gh exits non-zero with an HTTP code in stderr", async () => {
+    const execImpl = makeExec(() => {
+      const err = new Error("exited 1");
+      err.stderr = Buffer.from("gh: Not Found (HTTP 404)\n");
+      throw err;
+    });
+    const ghFetch = createGhApiFetch(execImpl);
+    const res = await ghFetch("https://api.github.com/repos/a/b/releases/latest");
+    expect(res.ok).toBe(false);
+    expect(res.status).toBe(404);
+  });
+
+  it("throws (for fetchLatestRelease to map to NETWORK) when gh is not installed", async () => {
+    const execImpl = makeExec(() => {
+      const err = new Error("spawn gh ENOENT");
+      err.code = "ENOENT";
+      throw err;
+    });
+    const ghFetch = createGhApiFetch(execImpl);
+    await expect(ghFetch("https://api.github.com/repos/a/b/releases/latest")).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+  });
+
+  it("composes with fetchLatestRelease to produce parsed tag/sha/body", async () => {
+    const execImpl = makeExec(() =>
+      JSON.stringify({
+        tag_name: "v1.12.0",
+        target_commitish: "deadbeef",
+        body: "hi",
+        html_url: "https://github.com/x/y/releases/tag/v1.12.0",
+      }),
+    );
+    const fetchImpl = createGhApiFetch(execImpl);
+    const result = await fetchLatestRelease({ owner: "x", repo: "y", fetchImpl });
+    expect(result.tag).toBe("v1.12.0");
+    expect(result.sha).toBe("deadbeef");
+    expect(result.bodyText).toBe("hi");
   });
 });

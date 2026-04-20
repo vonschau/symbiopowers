@@ -23,7 +23,7 @@ import {
   releaseLock,
 } from "./lib/state.mjs";
 import { queueNotification } from "./lib/notify.mjs";
-import { fetchLatestRelease } from "./lib/github.mjs";
+import { fetchLatestRelease, createGhApiFetch } from "./lib/github.mjs";
 import { compare as semverCompare } from "./lib/semver.mjs";
 import {
   runPreflight,
@@ -39,7 +39,10 @@ const SIX_DAYS_MS = 6 * 24 * 60 * 60 * 1000;
 
 export async function main({
   pluginRoot = resolvePluginRoot(),
-  fetchImpl = globalThis.fetch,
+  // Default uses `gh api` via subprocess so authentication is transparent
+  // — critical for private repos (symbiopowers itself is private). Tests
+  // pass a mocked fetchImpl directly and bypass gh entirely.
+  fetchImpl = createGhApiFetch(),
   now = Date.now,
   env = process.env,
   owner = "SYMBIO",
