@@ -20,6 +20,8 @@
 - After each commit on a working branch: if no PR exists, open a **draft** PR to the repo default baseline. After implementation and reviews, mark PR **ready for review**.
 - New session: if not on a baseline branch, **ask** the user whether to continue on the current branch or create a new branch from baseline before editing files. If on a baseline branch, **create** a new branch automatically from the user task summary.
 - Specs, plans, and docs are code: they follow the same branching rules.
+- **Exception:** the `chore/symbiopowers-update` PR opened by the plugin's self-update hook in consumer projects is created as **ready-for-review** (not draft), because it represents a completed upstream release, not in-progress work.
+- **Distribution-channel claims require evidence.** When a spec asserts a fact about how the plugin is distributed (public vs private repo, auth requirements, API rate limits, etc.), include the command + output that established the fact (e.g. `gh repo view --json isPrivate`, `curl -I <anon URL>`) — don't treat it as a default. See [`docs/solutions/2026-04-20-plugin-self-update-retrospective.md`](docs/solutions/2026-04-20-plugin-self-update-retrospective.md).
 
 ## Execution
 
