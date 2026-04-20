@@ -1,7 +1,6 @@
 ---
 name: receiving-code-review
-description: |
-  Use when processing code review feedback. No performative responses. Instead: restate the requirement, check against the codebase, evaluate technical correctness, then implement item by item. Examples: <example>Context: Reviewer says "this function doesn't handle the empty array case." user: (review feedback received) assistant: Requirement says inputs may be empty. Checking the function — confirmed, no guard clause. The reviewer is correct. I'll add the guard and a test for the empty case. <commentary>Restate, verify, implement. No "Great catch!" filler.</commentary></example> <example>Context: Reviewer says "use a map instead of forEach here for performance." user: (review feedback received) assistant: The data set is always under 20 items per the spec. forEach with mutation and map with assignment have equivalent performance at this scale. The current code is clearer with forEach. I'll note this as intentional and move on. <commentary>Disagree with evidence, not dismissal.</commentary></example>
+description: "Use when processing code review feedback. Restate each requirement, verify it against the codebase, evaluate technical correctness, and then implement or respond item by item without performative filler."
 ---
 
 # Receiving code review

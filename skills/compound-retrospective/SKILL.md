@@ -1,7 +1,6 @@
 ---
 name: compound-retrospective
-description: |
-  Use after shipping a meaningful chunk of work (before merge or when closing a major session) to capture lessons in docs/solutions and propose manifest/rules updates as human-reviewed diffs only. Examples: <example>Context: PR merged after a long review fight between security and a11y. user: "Capture what we learned" assistant: I'll write docs/solutions/2026-04-07-security-a11y-tradeoff.md and suggest a one-line AGENTS.md clarification as a pasteable diff — I won't edit AGENTS.md directly without approval. <commentary>Compound learning without silent policy mutation.</commentary></example> <example>Context: Repeated CI failure from missing sync after manifest change. user: "Help the team not repeat this" assistant: I'll document the check in a solution note and propose release-smoke checklist wording update. <commentary>Operational lessons belong in repo docs, not chat.</commentary></example>
+description: "Use after shipping a meaningful chunk of work, before merge, or when closing a major session to capture lessons in docs/solutions and propose manifest or rules updates as human-reviewed diffs only."
 ---
 
 # Compound retrospective

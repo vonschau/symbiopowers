@@ -1,7 +1,6 @@
 ---
 name: executing-plans
-description: |
-  Use to execute an implementation plan task-by-task in a single session. Follows the plan produced by writing-plans exactly, marks progress, and transitions to finishing-a-development-branch when all tasks are complete. Examples: <example>Context: Plan exists at docs/plans/2026-04-05-webhook-support.md with 8 tasks. user: "Execute the webhook plan" assistant: I'll read the plan, identify which tasks are already done, and start from the first incomplete task. I'll mark each task as I complete it. <commentary>Resume-safe execution with progress tracking.</commentary></example> <example>Context: Executing task T4 reveals the plan missed a type definition. user: "This needs a new type" assistant: I'll add a sub-task T4a for the type definition, note the deviation in the plan, then continue. I won't skip ahead or restructure the remaining tasks. <commentary>Plan adjustments happen in-line, not by abandoning the plan.</commentary></example>
+description: "Use to execute an implementation plan task by task in a single session. Follow the plan produced by writing-plans, mark progress as you go, and transition to finishing-a-development-branch when all tasks are complete."
 ---
 
 # Executing plans

@@ -1,7 +1,6 @@
 ---
 name: using-git-worktrees
-description: |
-  Use when parallel work requires filesystem isolation without branch switching. Creates git worktrees for independent work streams so agents can operate on different branches simultaneously without conflicts. Smart directory selection and safety verification prevent overwrites. Examples: <example>Context: Three parallel agents need to work on different features. user: "Set up isolated workspaces" assistant: I'll create three git worktrees — one per agent — in a sibling directory to the main repo. Each gets its own branch and filesystem. No agent can accidentally modify another's files. <commentary>Worktrees provide true filesystem isolation for parallel agents.</commentary></example> <example>Context: User wants to test a fix on a release branch while continuing feature work. user: "I need to work on both branches at once" assistant: I'll create a worktree for the release branch. Your current checkout stays on the feature branch. Both are fully functional, independent working directories. <commentary>Worktrees avoid the stash-switch-work-switch-pop dance.</commentary></example>
+description: "Use when parallel work requires filesystem isolation without branch switching. Create git worktrees for independent branches so agents can work safely in separate directories at the same time."
 ---
 
 # Using git worktrees
@@ -26,6 +25,11 @@ Do **not** use when:
 - All work is on a single branch — a worktree adds no value
 - The repo is very large and disk space is constrained (each worktree is a near-full checkout)
 - Changes are trivial enough that a quick branch switch is simpler
+
+## Trigger examples
+
+- "Set up isolated workspaces for three parallel agents."
+- "I need to work on a hotfix for the release branch while continuing on the feature branch."
 
 ## Workflow
 

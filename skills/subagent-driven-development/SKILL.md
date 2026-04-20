@@ -1,7 +1,6 @@
 ---
 name: subagent-driven-development
-description: |
-  Use when implementing a plan with multiple discrete tasks and subagent spawning is available. Each task is executed by a fresh subagent with isolated context — never session history. Two-stage review (spec compliance, then code quality) per task with iteration until both pass. Examples: <example>Context: A 6-task implementation plan exists. user: "Implement the plan" assistant: I'll execute each task via a dedicated subagent, providing only the relevant spec section, file paths, and constraints. Each deliverable gets spec-compliance review first, then code-quality review before moving on. <commentary>Fresh context per subagent prevents cross-task contamination.</commentary></example> <example>Context: Task 3 failed code-quality review. user: "Continue" assistant: I'll respawn a subagent for task 3 with the original spec context plus the specific review findings. The subagent does not inherit any prior attempt's session. <commentary>Retry with clean context plus targeted feedback avoids compounding errors.</commentary></example>
+description: "Use when implementing a plan with multiple discrete tasks and subagent spawning is available. Execute each task via a fresh subagent with isolated context, then review the result for spec compliance and code quality before moving on."
 ---
 
 # Subagent-driven development
@@ -22,6 +21,11 @@ Execute implementation plans by delegating each task to a **fresh subagent** wit
 - You want to avoid context window degradation across a long implementation session
 
 Do **not** use when tasks are deeply entangled and require shared evolving state — prefer a single-session approach or dispatching-parallel-agents for independent work.
+
+## Trigger examples
+
+- "Implement this plan task by task using fresh subagents."
+- "Continue with the plan, but give each part to a new subagent and review the result."
 
 ## Workflow
 

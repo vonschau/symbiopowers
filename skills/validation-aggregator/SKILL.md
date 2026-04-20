@@ -1,7 +1,6 @@
 ---
 name: validation-aggregator
-description: |
-  Use after a bounded code/doc change set before marking work complete: run pillar validators with a concurrency cap, deduplicate findings, and apply confidence thresholds (especially accessibility). Examples: <example>Context: Implementer finished 4 files and ran tests. user: "Run the full review gate" assistant: I'll load orchestrator-manifest limits, run pillar leads up to max_parallel_validators, merge duplicate findings, and separate blockers from recommendations. <commentary>Post-implementation validation fan-out with aggregation.</commentary></example> <example>Context: Two agents both flagged the same missing null check. user: "Consolidate review output" assistant: Dedup by file+pattern; emit one blocker with combined evidence. <commentary>Deduplication is required before blocking a PR.</commentary></example>
+description: "Use after a bounded code or documentation change set before marking work complete. Run pillar validators with a concurrency cap, deduplicate findings, and apply confidence thresholds before reporting blockers and recommendations."
 ---
 
 # Validation aggregator

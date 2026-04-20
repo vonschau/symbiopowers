@@ -1,7 +1,6 @@
 ---
 name: brainstorming
-description: |
-  Use when a user brings a new feature, design question, or architectural decision that needs exploration before code. Guides Socratic discovery of requirements, proposes multiple approaches, and produces an approved spec under docs/ before any implementation begins. Examples: <example>Context: User wants to add real-time notifications. user: "We need push notifications" assistant: Before writing code, let me understand the landscape. Who receives notifications — all users or role-based? What delivery channels matter — in-app, email, mobile push? What latency is acceptable? <commentary>Requirements discovery before solution design.</commentary></example> <example>Context: User asks for a caching layer. user: "Add Redis caching to the API" assistant: I see three read-heavy endpoints. Before jumping to Redis, let me explore whether HTTP cache headers, in-memory LRU, or a distributed cache best fits your traffic pattern and ops budget. <commentary>Challenge assumptions; explore the problem space first.</commentary></example>
+description: "Use when a user brings a new feature, design question, or architectural decision that needs exploration before code. Guides Socratic discovery of requirements, proposes multiple approaches, and produces an approved spec under docs/ before any implementation begins."
 ---
 
 # Brainstorming
@@ -26,6 +25,11 @@ description: |
 - Bug fixes with clear reproduction steps (use `debugging`)
 - Trivial changes (typo fixes, config tweaks)
 - Work that already has an approved spec
+
+## Trigger examples
+
+- "Design how to add real-time notifications, but do not write code yet."
+- "We need to decide whether cache is enough here or if we should add Redis."
 
 ## Workflow
 

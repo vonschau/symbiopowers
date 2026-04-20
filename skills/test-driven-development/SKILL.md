@@ -1,7 +1,6 @@
 ---
 name: test-driven-development
-description: |
-  Use when writing any production code to enforce RED-GREEN-REFACTOR discipline. Write a failing test first, make it pass with minimal code, then refactor. No production code exists without a test that demanded it. Examples: <example>Context: Task says "add validateEmail function." user: "Implement email validation" assistant: First, I'll write a test that calls validateEmail with an invalid address and asserts it returns false. I'll run the test and confirm it fails. Then I'll write the minimal implementation. <commentary>The test drives the interface before the implementation exists.</commentary></example> <example>Context: Developer writes implementation first, then asks for tests. user: "Write tests for this function" assistant: Those tests will only confirm what you already wrote, not challenge it. Let me examine the spec, write tests from the requirements, and see if your implementation actually satisfies them. <commentary>Tests-after are verification, not TDD. The skill enforces tests-first.</commentary></example>
+description: "Use when writing or changing production code to enforce RED-GREEN-REFACTOR discipline. Write a failing test first, make the smallest passing change, then refactor while the tests stay green."
 ---
 
 # Test-driven development
@@ -25,6 +24,11 @@ description: |
 - Pure documentation or configuration changes
 - Exploratory spikes explicitly labeled as throwaway
 - Tasks where the testing infrastructure does not yet exist (set up testing first, then apply TDD)
+
+## Trigger examples
+
+- "Implement email validation test-first."
+- "Fix the bug, but write the failing test first."
 
 ## Workflow
 

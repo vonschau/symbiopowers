@@ -1,7 +1,6 @@
 ---
 name: dispatching-parallel-agents
-description: |
-  Use when work decomposes into 3+ independent problem domains that can execute simultaneously. Each agent receives isolated context with no shared session state. A coordinator preserves overall orchestration context. Examples: <example>Context: Plan has API routes, database migrations, and frontend components as independent streams. user: "Implement all three tracks" assistant: I'll dispatch three agents in parallel — one per track — each with only their relevant spec section and file scope. I'll coordinate results when all complete. <commentary>Independent domains get parallel execution; coordinator merges results.</commentary></example> <example>Context: User asks to refactor auth, update docs, and add monitoring. user: "Do all of these" assistant: These are independent — I'll dispatch parallel agents. Each gets isolated context. I will not share the auth agent's session with the docs agent. <commentary>Never leak one agent's session into another.</commentary></example>
+description: "Use when work decomposes into three or more independent problem domains that can execute simultaneously. Each agent receives isolated context, while a coordinator preserves overall orchestration context and integrates results."
 ---
 
 # Dispatching parallel agents
