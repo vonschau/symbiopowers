@@ -6,11 +6,6 @@
         "command": "./hooks/session-start"
       }
     ],
-    "beforeSubmitPrompt": [
-      {
-        "command": "./hooks/evaluate-skills"
-      }
-    ],
     "preToolUse": [
       {
         "command": "./hooks/guard-baseline"

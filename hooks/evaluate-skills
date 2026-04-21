@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
-# UserPromptSubmit hook — forces skill evaluation before every response.
-# Achieves ~100% skill activation rate (vs ~55% without).
+# DEPRECATED — this hook is no longer wired as of v1.14.0.
+# Its job (forcing skill evaluation + branch check + context-loader
+# dispatch on every user prompt) is replaced by the inline triage rule
+# emitted by hooks/session-start and by Phase 0 blocks in each entry
+# skill (see triage-hook-redesign spec/plan). The file is kept on disk
+# for one release cycle to ease rollback; restore the pre-change
+# behavior with `git checkout v1.13.2 -- hooks/ settings.json`.
 
 set -euo pipefail
 
