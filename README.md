@@ -391,6 +391,16 @@ Requires **Gemini CLI ≥ 0.37** (for the `--auto-update` flag). Gemini manages 
 
 ---
 
+## Session startup (v1.14.0+)
+
+At session start the plugin injects a ~1 KB inline **triage rule** (not the previous ~12 KB skill-registry dump). The rule names five entry skills — `brainstorming`, `debugging`, `executing-plans`, `finishing-a-development-branch`, `requesting-code-review` — and directs the model to classify the user's prompt into one of those categories, or respond directly for read-only / meta prompts. Every file-writing prompt routes through a skill, so the Phase 0 branch guard runs.
+
+`UserPromptSubmit` hook (previously re-injecting a 17 KB skill-list dump at every prompt) is no longer wired. `hooks/evaluate-skills` stays on disk with a deprecation comment.
+
+**Breaking change for v1.12.x → v1.13.x users:** running Claude Code / Cursor / Codex sessions continue with their cached pre-v1.14.0 hook until restart. To pick up the new behavior, either restart the CLI, or re-run `npx github:SYMBIO/symbiopowers install` in each consumer project.
+
+Rollback: `git checkout v1.13.2 -- hooks/ settings.json skills/using-symbiopowers/` — see [`docs/runbooks/triage-hook-rollback.md`](docs/runbooks/triage-hook-rollback.md).
+
 ## Auto-update
 
 After install, the plugin checks GitHub for a new release **once every ≈ 7 days** at session start (SessionStart hook). The check is a pure script — no LLM, no agent — and runs in the background so it never blocks session startup.
