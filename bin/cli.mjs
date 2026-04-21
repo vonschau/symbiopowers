@@ -2,9 +2,10 @@
 
 import { checkbox, confirm } from "@inquirer/prompts";
 import { execSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, readdirSync, lstatSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { homedir } from "node:os";
 import {
   writeVersionMarkerFromClone,
   createEmptyManifest,
@@ -180,32 +181,74 @@ const platforms = {
 
   cursor: {
     name: "Cursor",
-    description: "Plugin symlink into .cursor/plugins/",
+    description: "Plugin symlink into ~/.cursor/plugins/local/",
     install({ manifest }) {
       console.log(green("  Installing for Cursor..."));
 
-      ensurePluginClone();
+      const pluginDir = ensurePluginClone(); // absolute path
       if (!manifest.filesCreated.includes("plugins/symbiopowers")) {
         manifest.filesCreated.push("plugins/symbiopowers");
       }
 
-      // Symlink from .cursor/plugins/symbiopowers → ../../plugins/symbiopowers
-      const cursorPluginsDir = join(TARGET, ".cursor", "plugins");
-      ensureDir(cursorPluginsDir);
+      // Cursor only scans ~/.cursor/plugins/local/ and ~/.cursor/plugins/cache/
+      // for installable plugins — a project-local .cursor/plugins/ is NOT a
+      // discovery path (see https://cursor.com/docs/plugins).
+      const cursorLocalDir = join(homedir(), ".cursor", "plugins", "local");
+      ensureDir(cursorLocalDir);
 
-      const symlinkPath = join(cursorPluginsDir, "symbiopowers");
-      if (!existsSync(symlinkPath)) {
-        try {
-          symlinkSync("../../plugins/symbiopowers", symlinkPath);
-          console.log(green("  Created .cursor/plugins/symbiopowers → ../../plugins/symbiopowers"));
-        } catch {
-          // Fallback: clone directly if symlink fails (e.g. Windows)
-          clonePlugin(symlinkPath);
-          console.log(green("  Plugin cloned to .cursor/plugins/symbiopowers"));
+      const symlinkPath = join(cursorLocalDir, "symbiopowers");
+
+      // Clean up stale entry (dangling symlink or foreign dir) before linking.
+      let existing = null;
+      try {
+        existing = lstatSync(symlinkPath);
+      } catch {
+        // Does not exist — nothing to clean.
+      }
+      if (existing?.isSymbolicLink()) {
+        if (!existsSync(symlinkPath)) {
+          // Dangling symlink — safe to replace.
+          try {
+            rmSync(symlinkPath);
+            existing = null;
+          } catch {
+            // leave it; symlinkSync will error below and we log a hint
+          }
         }
-        manifest.filesCreated.push(".cursor/plugins/symbiopowers");
+      }
+
+      if (!existing) {
+        try {
+          symlinkSync(pluginDir, symlinkPath);
+          console.log(green(`  Created ${symlinkPath} → ${pluginDir}`));
+          manifest.externalFilesCreated.push(symlinkPath);
+        } catch (err) {
+          // On Windows without Developer Mode, symlinkSync may fail.
+          // Fall back to cloning a standalone copy into the user-level dir.
+          try {
+            clonePlugin(symlinkPath);
+            console.log(green(`  Plugin cloned to ${symlinkPath}`));
+            manifest.externalFilesCreated.push(symlinkPath);
+          } catch {
+            console.log(yellow(`  Could not create ${symlinkPath}: ${err.message}`));
+            console.log(dim(`  Manually link: ln -s "${pluginDir}" "${symlinkPath}"`));
+          }
+        }
       } else {
-        console.log(dim("  .cursor/plugins/symbiopowers already exists"));
+        console.log(dim(`  ${symlinkPath} already exists`));
+      }
+
+      // ── Clean up legacy project-local .cursor/plugins/symbiopowers ──────────
+      // Earlier installer versions wrote the symlink here; Cursor never read it.
+      const legacyLink = join(TARGET, ".cursor", "plugins", "symbiopowers");
+      try {
+        const legacyStat = lstatSync(legacyLink);
+        if (legacyStat.isSymbolicLink() || legacyStat.isDirectory()) {
+          rmSync(legacyLink, { recursive: true, force: true });
+          console.log(dim("  Removed legacy .cursor/plugins/symbiopowers"));
+        }
+      } catch {
+        // Not present — nothing to clean.
       }
     },
   },
@@ -433,6 +476,9 @@ async function runUninstall() {
   for (const rel of manifest.filesCreated) {
     if (rel === ".symbiopowers/version.json" || rel === ".symbiopowers/installed-files.json") continue;
     console.log(`    ${dim("file/dir:")} ${rel}`);
+  }
+  for (const abs of manifest.externalFilesCreated ?? []) {
+    console.log(`    ${dim("external:")} ${abs}`);
   }
   for (const entry of manifest.jsonKeysWritten) {
     console.log(`    ${dim("json key:")} ${entry.file} → ${entry.path}`);

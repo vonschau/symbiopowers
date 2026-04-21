@@ -52,6 +52,7 @@ export function createEmptyManifest(platforms) {
     installedAt: new Date().toISOString(),
     platforms: [...platforms],
     filesCreated: [],
+    externalFilesCreated: [],
     jsonKeysWritten: [],
     filesReplaced: [],
     gitignoreBlock: {
@@ -135,7 +136,9 @@ export function loadManifest(consumerRoot) {
 }
 
 /** Remove every path in manifest.filesCreated EXCEPT the manifest itself
- *  and .symbiopowers/version.json — those are deleted last by the caller. */
+ *  and .symbiopowers/version.json — those are deleted last by the caller.
+ *  Also removes any absolute paths recorded in manifest.externalFilesCreated
+ *  (e.g. user-level symlinks under ~/.cursor/plugins/local/). */
 export function removeFilesCreated(consumerRoot, manifest) {
   const skip = new Set([
     ".symbiopowers/version.json",
@@ -144,6 +147,10 @@ export function removeFilesCreated(consumerRoot, manifest) {
   for (const rel of manifest.filesCreated) {
     if (skip.has(rel)) continue;
     const abs = join(consumerRoot, rel);
+    if (!existsSync(abs)) continue;
+    rmSync(abs, { recursive: true, force: true });
+  }
+  for (const abs of manifest.externalFilesCreated ?? []) {
     if (!existsSync(abs)) continue;
     rmSync(abs, { recursive: true, force: true });
   }

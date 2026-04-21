@@ -331,12 +331,18 @@ claude
 
 #### Cursor
 
-Install from the Cursor plugin marketplace, or add manually:
+Install from the Cursor plugin marketplace, or add manually. Cursor only scans `~/.cursor/plugins/local/` and the marketplace cache for plugins — a project-local `.cursor/plugins/` is **not** a discovery path ([docs](https://cursor.com/docs/plugins)):
 
 ```bash
-# In your project root
-git clone https://github.com/SYMBIO/symbiopowers.git .cursor/plugins/symbiopowers
+# Clone the plugin somewhere stable (e.g. your project, or anywhere on disk)
+git clone https://github.com/SYMBIO/symbiopowers.git plugins/symbiopowers
+
+# Make it discoverable to Cursor (user-level, applies to all projects)
+mkdir -p ~/.cursor/plugins/local
+ln -s "$(pwd)/plugins/symbiopowers" ~/.cursor/plugins/local/symbiopowers
 ```
+
+The `npx github:SYMBIO/symbiopowers install` flow does this automatically.
 
 #### Codex (Desktop App)
 
@@ -427,7 +433,7 @@ npx github:SYMBIO/symbiopowers uninstall
 
 Driven by the ownership manifest at `.symbiopowers/installed-files.json` — reversal is deterministic, not heuristic. The uninstaller:
 
-- Removes `plugins/symbiopowers/`, any `.cursor/plugins/symbiopowers` symlink, `.codex/hooks.json` (restores the pre-install backup if one exists), and the installer-written keys from `.claude/settings.local.json`.
+- Removes `plugins/symbiopowers/`, the `~/.cursor/plugins/local/symbiopowers` symlink, `.codex/hooks.json` (restores the pre-install backup if one exists), and the installer-written keys from `.claude/settings.local.json`.
 - Runs `gemini extensions uninstall symbiopowers` if the Gemini extension was installed.
 - Removes the `# symbiopowers` gitignore block, with a defensive check that refuses to remove the block if any line was modified since install.
 - **Leaves `docs/`, `CLAUDE.md`, and `AGENTS.md` intact.**
