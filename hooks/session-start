@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
-# SessionStart hook for symbiopowers plugin
+# SessionStart hook for symbiopowers plugin.
 #
-# KNOWN BUG: Plugin hooks' additionalContext is silently dropped by Claude Code
-# (see https://github.com/anthropics/claude-code/issues/16538).
-# Workaround: output via multiple channels — systemMessage, additionalContext,
-# and stderr — hoping at least one reaches the model.
+# Emits a small, inline triage rule via `additionalContext`
+# (or `additional_context` for Cursor) on every session start. Classification
+# and skill loading happen on the model side based on the rule's 5 categories.
+# Full skill bodies are NOT injected here — the 5 entry skills themselves
+# carry Phase 0 branch guards + context-loader dispatch, so the previous
+# UserPromptSubmit hook is no longer needed.
+#
+# Channel decision (2026-04-21): empirical verification showed `systemMessage`
+# is dropped by current Claude Code CLI while `additionalContext` is honored.
+# See docs/solutions/2026-04-21-additionalcontext-verification.md.
 
 set -euo pipefail
 
@@ -12,10 +18,6 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # ── State dir resolution mirrors hooks/lib/paths.mjs ─────────────────────────
-# Local-clone / cursor-fallback → <PLUGIN_ROOT>/.state
-# Marketplace-cache / unknown   → <HOME>/.claude/plugins/symbiopowers-state
-# We detect marketplace-cache by path pattern; everything else uses
-# <PLUGIN_ROOT>/.state (creating it if missing).
 CANONICAL_ROOT="$(cd -P "${PLUGIN_ROOT}" && pwd)"
 case "${CANONICAL_ROOT}" in
   */.claude/plugins/cache/*)
@@ -28,9 +30,6 @@ esac
 mkdir -p "${STATE_DIR}" 2>/dev/null || true
 
 # ── Background self-update check ─────────────────────────────────────────────
-# Fire-and-forget; the check script is atomic/locked so concurrent sessions
-# are safe. Any user-visible output is surfaced via the notification marker,
-# read below on the NEXT session start (worst case: one session delay).
 if command -v node >/dev/null 2>&1 \
    && [ -f "${PLUGIN_ROOT}/hooks/check-update.mjs" ]; then
   nohup node "${PLUGIN_ROOT}/hooks/check-update.mjs" \
@@ -39,19 +38,14 @@ if command -v node >/dev/null 2>&1 \
 fi
 
 # ── Consume any pending update notification ──────────────────────────────────
-# Crash-recovery: a .consumed-*.txt from a prior interrupted run is also
-# reclaimed and surfaced once.
 NOTIFICATION=""
 NOTIFY_LIVE="${STATE_DIR}/update-notification.txt"
 if [ -f "${NOTIFY_LIVE}" ]; then
   NOTIFICATION=$(cat "${NOTIFY_LIVE}")
-  # Atomic: rename-then-delete so a crash here leaves a consumed-* file
-  # that the next session reclaims.
   CONSUMED="${STATE_DIR}/update-notification.consumed-$(date +%s).txt"
   mv -f "${NOTIFY_LIVE}" "${CONSUMED}" 2>/dev/null || true
   rm -f "${CONSUMED}" 2>/dev/null || true
 fi
-# Reclaim any orphaned consumed-* files left by a prior crash.
 for f in "${STATE_DIR}"/update-notification.consumed-*.txt; do
   [ -f "$f" ] || continue
   if [ -z "${NOTIFICATION}" ]; then
@@ -70,39 +64,30 @@ escape_for_json() {
     printf '%s' "$s"
 }
 
+# ── Build the payload ────────────────────────────────────────────────────────
 if [ ! -f "docs/_index.md" ]; then
-    # === UNINITIALIZED PROJECT ===
-    project_init_content=$(cat "${PLUGIN_ROOT}/skills/project-init/SKILL.md" 2>&1 || echo "Error reading project-init skill")
-    project_init_escaped=$(escape_for_json "$project_init_content")
-    content="YOU MUST READ AND FOLLOW THESE INSTRUCTIONS BEFORE DOING ANYTHING ELSE.\n\nThis project has symbiopowers installed but has NOT been initialized yet (docs/_index.md does not exist).\n\nYOUR FIRST ACTION — NON-NEGOTIABLE:\n1. Tell the user: Symbiopowers is installed but this project has not been initialized yet. I will set up the knowledge base first.\n2. Remember the user's original request.\n3. Follow the project-init skill instructions below IN FULL.\n4. Do NOT skip to the user's task.\n\n${project_init_escaped}"
+    # === UNINITIALIZED PROJECT — redirect to project-init ===
+    content="symbiopowers is installed but this project has not been initialized.\n\nFIRST ACTION — required before any other work:\n1. Invoke skill \`project-init\`.\n2. After docs/_index.md exists, the session classifier activates on subsequent prompts.\n\nRemember the user's original request and return to it once init completes."
 else
-    # === INITIALIZED PROJECT ===
-    using_content=$(cat "${PLUGIN_ROOT}/skills/using-symbiopowers/SKILL.md" 2>&1 || echo "Error reading using-symbiopowers skill")
-    using_escaped=$(escape_for_json "$using_content")
-    content="You have symbiopowers installed.\n\n${using_escaped}"
+    # === INITIALIZED PROJECT — inline triage rule ===
+    content="symbiopowers — session classifier\n\nOn EVERY user prompt (not just the first), re-evaluate category and invoke exactly one entry skill via the Skill tool:\n\n- BRAINSTORM — new feature / unclear reqs / design decision → \`brainstorming\`\n- DEBUG — bug, error, unexpected behavior, needs reproduction → \`debugging\`\n- EXECUTE — spec or plan exists; user wants to implement → \`executing-plans\`\n- FINISH — user wants to wrap up / close branch / merge → \`finishing-a-development-branch\`\n- REVIEW — code ready for review / dispatch code-review → \`requesting-code-review\`\n\nIf the prompt requires no file writes (read-only, meta-question, chat), respond directly — do NOT force a skill. Any prompt that WOULD modify files — however trivial — must route through a skill so the Phase 0 branch guard runs. If unsure, default to BRAINSTORM.\n\nAnnounce the chosen category in ONE line before invoking the skill. When the category changes mid-session, announce the re-classification and invoke the new skill.\n\nThe loaded skill's Phase 0 enforces: (1) branch hygiene, (2) context-loader dispatch. Follow it exactly.\n\nFull skill inventory: skills/*/SKILL.md."
 fi
 
-# Prepend any update notification so the user sees it immediately.
+# Prepend any queued update notification.
 if [ -n "${NOTIFICATION}" ]; then
     notify_escaped=$(escape_for_json "${NOTIFICATION}")
     content="[symbiopowers update] ${notify_escaped}\n\n${content}"
 fi
 
-# Try ALL output channels to work around platform differences.
-# - Cursor: uses additional_context
-# - Claude Code: systemMessage + additionalContext (workaround for plugin hook bug #16538)
-# - Codex: additionalContext in hookSpecificOutput (same as Claude Code)
-# - Fallback: plain text stdout (Codex also reads this as developer context)
+# ── Emit single-channel output per platform ──────────────────────────────────
 if [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
-  printf '{\n  "additional_context": "%s"\n}\n' "$content"
+  printf '{"additional_context":"%s"}\n' "$content"
 elif [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && [ -z "${COPILOT_CLI:-}" ]; then
-  printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "systemMessage": "%s",\n    "additionalContext": "%s"\n  }\n}\n' "$content" "$content"
+  printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$content"
 elif [ -n "${CODEX_PLUGIN_ROOT:-}" ] || [ -n "${CODEX_SESSION_ID:-}" ]; then
-  # Codex: plain text stdout is added as developer context
-  printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$content"
+  printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$content"
 else
-  # Generic fallback — works for Codex and other tools
-  printf '{\n  "additionalContext": "%s"\n}\n' "$content"
+  printf '{"additionalContext":"%s"}\n' "$content"
 fi
 
 exit 0

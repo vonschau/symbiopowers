@@ -5,6 +5,20 @@ description: "Use to execute an implementation plan task by task in a single ses
 
 # Executing plans
 
+## Phase 0: branch + context guard (mandatory)
+
+Before any file write or reasoning-heavy step:
+
+1. **Branch**: run `git branch --show-current`. If on a baseline branch (main, master, test per `orchestrator-manifest.yaml`), STOP and create a working branch first per the prefix rules in `skills/git-workflow/SKILL.md`:
+    - `fix/` for bugs
+    - `chore/` for maintenance, docs, tooling
+    - `release/` for version lines
+    - `feature/` otherwise
+
+   Do NOT proceed on a baseline branch.
+
+2. **Deep context** (non-trivial prompts only): dispatch the `context-loader` subagent via the `Agent` tool, passing the user's verbatim prompt. Wait for the returned context pack. Treat its excerpts as your working knowledge-base context for the rest of this skill. If the pack is marked `Trivial: yes`, proceed without KB context.
+
 ## Overview
 
 **Purpose:** Provide disciplined, single-session execution of implementation plans. Follow the plan step by step, track progress visibly, and resist the temptation to improvise.
