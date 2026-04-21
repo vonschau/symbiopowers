@@ -22,6 +22,7 @@
 - Specs, plans, and docs are code: they follow the same branching rules.
 - **Exception:** the `chore/symbiopowers-update` PR opened by the plugin's self-update hook in consumer projects is created as **ready-for-review** (not draft), because it represents a completed upstream release, not in-progress work.
 - **Distribution-channel claims require evidence.** When a spec asserts a fact about how the plugin is distributed (public vs private repo, auth requirements, API rate limits, etc.), include the command + output that established the fact (e.g. `gh repo view --json isPrivate`, `curl -I <anon URL>`) — don't treat it as a default. See [`docs/solutions/2026-04-20-plugin-self-update-retrospective.md`](docs/solutions/2026-04-20-plugin-self-update-retrospective.md).
+- **Operational comments in code expire.** If code carries a `# KNOWN BUG`, `# WORKAROUND`, or `# TODO` comment that predates the current feature branch, verify the claim empirically before building on top of it. When you verify, update the comment with the new evidence and date, or remove the workaround. Two incidents (private-repo assumption for self-update; `systemMessage` channel inversion for triage hook) shipped bugs because comments outlived their accuracy. See [`docs/solutions/2026-04-21-triage-hook-redesign-retrospective.md`](docs/solutions/2026-04-21-triage-hook-redesign-retrospective.md).
 
 ## Execution
 

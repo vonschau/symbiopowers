@@ -36,6 +36,7 @@ All repository work — **including specs, plans, and markdown docs** — happen
 | Commits | Only on the active working branch |
 | After commit | If no PR exists for this branch → open **draft** PR to default baseline |
 | Specs / plans | Same branching rules as code |
+| Long-running branches | Periodically merge `main` in (e.g. at each major gate pass — spec gate, plan gate, end-of-phase). Rebase is cleaner on history but much more painful to resolve when two commits touched the same file. Don't save the catch-up for the end. |
 | Merge | Human approves; do not merge to baseline without explicit approval unless policy says otherwise |
 
 ## Pull request lifecycle
