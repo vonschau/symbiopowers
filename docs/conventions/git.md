@@ -70,3 +70,22 @@ Follow semver:
 | Breaking change (renaming public APIs, removing skills, incompatible hook contract) | **major** | 1.10.0 → 2.0.0 |
 
 Bump the version in the same PR that introduces the change. Do not defer version bumping to a separate "release" PR.
+
+## GitHub release (mandatory, after merge)
+
+Every merged PR that bumped the version MUST be published as a GitHub Release tagged `v<new-version>` immediately after merge. Skipping the release is a bug: the self-update hook polls `gh release list` to decide whether consumer projects should open an update PR — without a release entry, the bump is invisible to installed plugins.
+
+Post-merge sequence (run from an up-to-date `main`):
+
+```bash
+git checkout main && git pull
+# tag the squash-merge commit
+git tag v<new-version> <merge-sha>
+git push origin v<new-version>
+
+gh release create v<new-version> \
+  --title "v<new-version> — <one-line summary>" \
+  --notes "<summary referencing the merged PR>"
+```
+
+Release notes should mirror the PR description: one-paragraph summary, bullet list of user-visible changes, and a `PR: #<num>` link at the end (see `v1.14.2` for shape). No release drafts — publish directly, because the self-update hook filters out drafts and pre-releases.
