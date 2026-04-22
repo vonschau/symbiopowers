@@ -331,7 +331,9 @@ claude
 
 #### Cursor
 
-Install from the Cursor plugin marketplace, or add manually. Cursor only scans `~/.cursor/plugins/local/` and the marketplace cache for plugins — a project-local `.cursor/plugins/` is **not** a discovery path ([docs](https://cursor.com/docs/plugins)):
+Install from the Cursor plugin marketplace, or add manually. Cursor only scans `~/.cursor/plugins/local/` and the marketplace cache for plugins — a project-local `.cursor/plugins/` is **not** a discovery path ([docs](https://cursor.com/docs/plugins)).
+
+**Team onboarding:** because Cursor does not load plugins from the repo, every developer who clones a symbiopowers-enabled project (internal or external) must run `npx github:SYMBIO/symbiopowers install` once locally. The installer creates the user-level symlink at `~/.cursor/plugins/local/symbiopowers → <project>/plugins/symbiopowers`. Team Marketplaces (Cursor 2.6+) are an alternative but require org membership, which excludes external collaborators.
 
 ```bash
 # Clone the plugin somewhere stable (e.g. your project, or anywhere on disk)
