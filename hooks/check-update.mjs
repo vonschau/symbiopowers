@@ -6,7 +6,6 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
-  rmSync,
 } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +31,7 @@ import {
   writeVersionMarker,
   commitVersionBump,
   pushAndOpenPR,
+  removeWorktree,
 } from "./lib/update-flow.mjs";
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -168,9 +168,7 @@ export async function main({
       );
     } finally {
       // Always remove the worktree to avoid stale state.
-      try {
-        rmSync(worktreePath, { recursive: true, force: true });
-      } catch {}
+      removeWorktree({ consumerRoot: shape.consumerRoot, worktreePath });
     }
 
     writeStateJSONAtomic(statePath, {

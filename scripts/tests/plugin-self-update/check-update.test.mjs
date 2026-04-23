@@ -111,6 +111,10 @@ describe("check-update main — shape #1 happy path", () => {
     expect(
       existsSync(join(fixture.consumerRoot, ".git", "symbiopowers-worktree")),
     ).toBe(false);
+    const worktrees = execFileSync("git", ["worktree", "list", "--porcelain"], {
+      cwd: fixture.consumerRoot,
+    }).toString();
+    expect(worktrees).not.toContain(join(fixture.consumerRoot, ".git", "symbiopowers-worktree"));
   });
 
   it("exits within-cadence on the second run inside 7 days", async () => {

@@ -91,11 +91,20 @@ export function createOrReuseWorktree({ consumerRoot, baseline }) {
   const worktreeKnown = list.includes(worktreePath);
 
   if (worktreeKnown) {
-    // Reuse: reset branch to baseline HEAD so we start clean.
-    execFileSync("git", ["-C", worktreePath, "reset", "--hard", `origin/${baseline}`], {
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    return { worktreePath };
+    if (existsSync(worktreePath)) {
+      try {
+        // Reuse: reset branch to baseline HEAD so we start clean.
+        execFileSync("git", ["-C", worktreePath, "reset", "--hard", `origin/${baseline}`], {
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+        return { worktreePath };
+      } catch {
+        removeWorktree({ consumerRoot, worktreePath });
+      }
+    } else {
+      // Older cleanup deleted the directory without removing Git metadata.
+      removeWorktree({ consumerRoot, worktreePath });
+    }
   }
 
   // Not known to git. Remove any orphan dir so worktree-add succeeds.
@@ -124,6 +133,27 @@ export function createOrReuseWorktree({ consumerRoot, baseline }) {
   );
 
   return { worktreePath };
+}
+
+/** Remove the update worktree through Git so metadata does not go stale. */
+export function removeWorktree({ consumerRoot, worktreePath }) {
+  try {
+    execFileSync("git", ["worktree", "remove", "--force", worktreePath], {
+      cwd: consumerRoot,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    return;
+  } catch {
+    try {
+      execFileSync("git", ["worktree", "prune"], {
+        cwd: consumerRoot,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+    } catch {}
+    if (existsSync(worktreePath)) {
+      rmSync(worktreePath, { recursive: true, force: true });
+    }
+  }
 }
 
 /** Fetch --tags and checkout the new tag on the plugin clone (detached HEAD). */

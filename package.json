@@ -1,6 +1,6 @@
 {
   "name": "symbiopowers",
-  "version": "1.14.5",
+  "version": "1.14.6",
   "description": "Enterprise orchestration layer for AI coding agents",
   "bin": {
     "symbiopowers": "./bin/cli.mjs"

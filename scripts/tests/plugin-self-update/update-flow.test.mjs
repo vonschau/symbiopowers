@@ -16,6 +16,7 @@ import {
   writeVersionMarker,
   commitVersionBump,
   pushAndOpenPR,
+  removeWorktree,
 } from "../../../hooks/lib/update-flow.mjs";
 
 /** Make a minimal PATH dir that has only `git` (by symlinking the real
@@ -197,6 +198,43 @@ describe("createOrReuseWorktree", () => {
     expect(existsSync(result.worktreePath)).toBe(true);
     // Crash debris is gone.
     expect(existsSync(join(result.worktreePath, "crash-debris.txt"))).toBe(false);
+  });
+
+  it("recovers from stale git worktree metadata when the directory was deleted", () => {
+    const first = createOrReuseWorktree({
+      consumerRoot: fixture.consumerRoot,
+      baseline: "main",
+    });
+    rmSync(first.worktreePath, { recursive: true, force: true });
+
+    const listBefore = execFileSync("git", ["worktree", "list", "--porcelain"], {
+      cwd: fixture.consumerRoot,
+    }).toString();
+    expect(listBefore).toContain(first.worktreePath);
+
+    const second = createOrReuseWorktree({
+      consumerRoot: fixture.consumerRoot,
+      baseline: "main",
+    });
+    expect(second.worktreePath).toBe(first.worktreePath);
+    expect(existsSync(second.worktreePath)).toBe(true);
+  });
+
+  it("removes the worktree and its git metadata", () => {
+    const result = createOrReuseWorktree({
+      consumerRoot: fixture.consumerRoot,
+      baseline: "main",
+    });
+    removeWorktree({
+      consumerRoot: fixture.consumerRoot,
+      worktreePath: result.worktreePath,
+    });
+
+    const listAfter = execFileSync("git", ["worktree", "list", "--porcelain"], {
+      cwd: fixture.consumerRoot,
+    }).toString();
+    expect(existsSync(result.worktreePath)).toBe(false);
+    expect(listAfter).not.toContain(result.worktreePath);
   });
 });
 
