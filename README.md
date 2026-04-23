@@ -303,6 +303,32 @@ npx github:SYMBIO/symbiopowers install
 
 Interactive prompt lets you select which platforms to install for (arrow keys + space to toggle, enter to confirm). All platforms with a detected CLI are selected by default; rows whose CLI is missing are visibly disabled.
 
+### Non-interactive install (CI, team bootstrap)
+
+```bash
+npx github:SYMBIO/symbiopowers install --non-interactive
+```
+
+Aliases: `-y`, `--yes`, `--ci`. Env: `SYMBIO_NON_INTERACTIVE=1`.
+
+Skips every prompt. Platform selection is resolved automatically:
+
+1. If `.symbiopowers/installed-files.json` exists (project has been installed before), re-uses the manifest's platform list — teammates stay in lock-step with what the first installer chose.
+2. Otherwise, installs for every supported CLI detected on `PATH`.
+3. Exits `0` with a warning if neither yields anything (safe for auto-triggered `npm prepare` hooks on machines with no supported CLIs).
+
+### Automatic team bootstrap on clone
+
+The first manual install sets this project up so that **every teammate who clones the repo gets symbiopowers automatically**:
+
+- **Projects with `package.json`**: an `npm` `prepare` script runs the non-interactive installer on `npm install` (chained after any existing `prepare` — husky etc. keep working).
+- **All projects**: tracked git hooks under `.symbiopowers/git-hooks/` fire on `post-checkout` / `post-merge` once `core.hooksPath` is configured (done by the `prepare` script or the first manual bootstrap).
+- **Projects without `package.json`**: a `.symbiopowers/bootstrap.mjs` (+ `.symbiopowers/bootstrap.cmd` for Windows) is written — teammates run it once after clone.
+
+Both paths no-op if the local plugin clone is already present, so routine `npm install` and `git pull` calls stay fast.
+
+See [Team onboarding auto-bootstrap runbook](docs/runbooks/team-onboarding-auto-bootstrap.md) for troubleshooting + Windows notes.
+
 ### Platform-specific instructions
 
 #### Claude Code (CLI)
@@ -333,7 +359,7 @@ claude
 
 Install from the Cursor plugin marketplace, or add manually. Cursor only scans `~/.cursor/plugins/local/` and the marketplace cache for plugins — a project-local `.cursor/plugins/` is **not** a discovery path ([docs](https://cursor.com/docs/plugins)).
 
-**Team onboarding:** because Cursor does not load plugins from the repo, every developer who clones a symbiopowers-enabled project (internal or external) must run `npx github:SYMBIO/symbiopowers install` once locally. The installer creates the user-level symlink at `~/.cursor/plugins/local/symbiopowers → <project>/plugins/symbiopowers`. Team Marketplaces (Cursor 2.6+) are an alternative but require org membership, which excludes external collaborators.
+**Team onboarding:** because Cursor does not load plugins from the repo, every developer who clones a symbiopowers-enabled project needs a local symlink at `~/.cursor/plugins/local/symbiopowers → <project>/plugins/symbiopowers`. The installer creates this automatically. As of **v1.14.5**, the first manual install wires up auto-bootstrap for teammates (see [Non-interactive install](#non-interactive-install-ci-team-bootstrap)), so the typical flow is: clone → `npm install` (or `node .symbiopowers/bootstrap.mjs`) → done. Team Marketplaces (Cursor 2.6+) are an alternative but require org membership, which excludes external collaborators.
 
 ```bash
 # Clone the plugin somewhere stable (e.g. your project, or anywhere on disk)

@@ -9,6 +9,7 @@ import {
   copyFileSync,
   renameSync,
   rmSync,
+  chmodSync,
 } from "node:fs";
 import { join, basename } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -250,6 +251,367 @@ export function restoreBackups(consumerRoot, manifest) {
     }
   }
 }
+
+// ─── Non-interactive platform resolution ────────────────────────────────────
+
+/**
+ * Pick the platform list to install for, when no user selection is possible.
+ *
+ * Strategy:
+ *  1. If a previous manifest exists at `.symbiopowers/installed-files.json`,
+ *     re-use its `platforms` list — the team already decided which
+ *     platforms this project targets. Entries whose CLI is no longer
+ *     available are reported in `warnings` but still attempted (the user
+ *     may have deliberately uninstalled the CLI temporarily; bailing on
+ *     auto-reinstall would silently drift the team's install).
+ *  2. Otherwise, select every platform whose CLI is detected on PATH.
+ *  3. If neither yields anything, return an empty list — caller decides
+ *     whether that's a warning (auto mode) or a hard error.
+ *
+ * @param {string} consumerRoot
+ * @param {Record<string, { present: boolean, cli: string }>} platformTools
+ *    Same shape as `diagnoseEnvironment().platformTools`.
+ * @param {string[]} knownPlatformKeys
+ *    The installer's full list of platform keys (for filtering out keys
+ *    that were removed from the plugin between installs).
+ * @returns {{ source: "manifest" | "detected" | "none",
+ *              platforms: string[],
+ *              warnings: string[] }}
+ */
+export function resolveNonInteractivePlatforms(
+  consumerRoot,
+  platformTools,
+  knownPlatformKeys,
+) {
+  const warnings = [];
+  const manifest = loadManifest(consumerRoot);
+  if (manifest && Array.isArray(manifest.platforms) && manifest.platforms.length > 0) {
+    const resolved = [];
+    for (const key of manifest.platforms) {
+      if (!knownPlatformKeys.includes(key)) {
+        warnings.push(
+          `Manifest references unknown platform "${key}" — skipping.`,
+        );
+        continue;
+      }
+      const tool = platformTools[key];
+      if (tool && !tool.present) {
+        warnings.push(
+          `Platform "${key}" was previously installed but its CLI (${tool.cli}) ` +
+            `is not on PATH. Install will still attempt to set it up.`,
+        );
+      }
+      resolved.push(key);
+    }
+    if (resolved.length > 0) {
+      return { source: "manifest", platforms: resolved, warnings };
+    }
+  }
+
+  const detected = knownPlatformKeys.filter(
+    (key) => platformTools[key]?.present,
+  );
+  if (detected.length > 0) {
+    return { source: "detected", platforms: detected, warnings };
+  }
+
+  return { source: "none", platforms: [], warnings };
+}
+
+// ─── Bootstrap hook (auto-run on clone) ─────────────────────────────────────
+
+/**
+ * Install the auto-bootstrap integration so that new clones of the consumer
+ * project install symbiopowers without user interaction.
+ *
+ *  - Drops tracked git hooks at `.symbiopowers/git-hooks/{post-checkout,post-merge}`
+ *    plus a Node shim at `.symbiopowers/git-hooks/run.mjs`. The shim does
+ *    the real work, hooks are thin POSIX sh wrappers (Git for Windows ships
+ *    MSYS sh, so this works cross-platform).
+ *  - Points `core.hooksPath` at that directory in the local repo. (Per-repo
+ *    git config, so this never leaks beyond the project.)
+ *  - If a `package.json` exists, adds a `prepare` npm script that runs the
+ *    same bootstrap — covers the `npm install` path (and sets
+ *    `core.hooksPath` for new clones that run `npm install`).
+ *  - If no `package.json` exists, writes `.symbiopowers/bootstrap.mjs` +
+ *    `.symbiopowers/bootstrap.cmd` that a user can run once to opt in.
+ *
+ * All side effects are recorded in the manifest so `uninstall` can reverse
+ * them byte-identically.
+ *
+ * @param {string} consumerRoot
+ * @param {object} manifest
+ * @returns {{ mode: "prepare" | "bootstrap-script",
+ *              hooksConfigured: boolean }}
+ */
+export function installBootstrapHook(consumerRoot, manifest) {
+  const hooksDir = join(consumerRoot, ".symbiopowers", "git-hooks");
+  mkdirSync(hooksDir, { recursive: true });
+
+  // ── Node shim: the real logic. Pure ESM, no deps, cross-platform. ────────
+  const shimPath = join(hooksDir, "run.mjs");
+  writeFileSync(shimPath, renderRunShim());
+  try {
+    chmodSync(shimPath, 0o755);
+  } catch {
+    // Windows: no-op, execution bit is meaningless there.
+  }
+  pushUniqueFile(manifest, ".symbiopowers/git-hooks/run.mjs");
+
+  // ── Git hook wrappers. POSIX sh, LF line endings (git hooks must be LF). ─
+  for (const hook of ["post-checkout", "post-merge"]) {
+    const path = join(hooksDir, hook);
+    writeFileSync(path, renderHookWrapper(), { encoding: "utf8" });
+    try {
+      chmodSync(path, 0o755);
+    } catch {
+      // Windows: Git for Windows ignores mode bits on hooks.
+    }
+    pushUniqueFile(manifest, `.symbiopowers/git-hooks/${hook}`);
+  }
+
+  // ── Point the local repo at those hooks. ────────────────────────────────
+  const hooksConfigured = setCoreHooksPath(consumerRoot, ".symbiopowers/git-hooks");
+  if (hooksConfigured) {
+    manifest.gitConfig = manifest.gitConfig || {};
+    manifest.gitConfig.coreHooksPath = ".symbiopowers/git-hooks";
+  }
+
+  // ── package.json prepare / bootstrap script. ────────────────────────────
+  const pkgJsonPath = join(consumerRoot, "package.json");
+  if (existsSync(pkgJsonPath)) {
+    injectPrepareScript(pkgJsonPath, manifest);
+    return { mode: "prepare", hooksConfigured };
+  }
+
+  const bootstrapShPath = join(consumerRoot, ".symbiopowers", "bootstrap.mjs");
+  writeFileSync(bootstrapShPath, renderBootstrapNode());
+  try {
+    chmodSync(bootstrapShPath, 0o755);
+  } catch {}
+  pushUniqueFile(manifest, ".symbiopowers/bootstrap.mjs");
+
+  const bootstrapCmdPath = join(consumerRoot, ".symbiopowers", "bootstrap.cmd");
+  writeFileSync(bootstrapCmdPath, renderBootstrapCmd(), { encoding: "utf8" });
+  pushUniqueFile(manifest, ".symbiopowers/bootstrap.cmd");
+
+  return { mode: "bootstrap-script", hooksConfigured };
+}
+
+/**
+ * Reverse {@link installBootstrapHook}: unset `core.hooksPath` if we set it,
+ * and restore the pre-install `package.json` by removing the prepare script
+ * we injected (or the whole `scripts` object if we created it).
+ */
+export function uninstallBootstrapHook(consumerRoot, manifest) {
+  // 1. git config.
+  if (manifest.gitConfig?.coreHooksPath) {
+    try {
+      // Only unset if the current value is still ours — the user may have
+      // deliberately pointed hooksPath elsewhere since install.
+      const current = execFileSync(
+        "git",
+        ["config", "--local", "--get", "core.hooksPath"],
+        { cwd: consumerRoot, stdio: ["ignore", "pipe", "ignore"] },
+      ).toString().trim();
+      if (current === manifest.gitConfig.coreHooksPath) {
+        execFileSync("git", ["config", "--local", "--unset", "core.hooksPath"], {
+          cwd: consumerRoot,
+          stdio: "ignore",
+        });
+      }
+    } catch {
+      // No local git config, or key already gone — fine.
+    }
+  }
+
+  // 2. package.json prepare script.
+  if (manifest.packageJsonPrepare) {
+    const pkgJsonPath = join(consumerRoot, "package.json");
+    if (existsSync(pkgJsonPath)) {
+      try {
+        const pkg = JSON.parse(readFileSync(pkgJsonPath, "utf8"));
+        const record = manifest.packageJsonPrepare;
+        if (record.createdScripts) {
+          // We created the whole scripts block. Remove it if still only our key.
+          if (
+            pkg.scripts &&
+            Object.keys(pkg.scripts).length === 1 &&
+            pkg.scripts.prepare === record.injectedValue
+          ) {
+            delete pkg.scripts;
+          } else if (pkg.scripts?.prepare === record.injectedValue) {
+            delete pkg.scripts.prepare;
+          }
+        } else {
+          // scripts existed before; only remove our prepare entry if it
+          // still byte-matches what we injected (user may have edited it).
+          if (pkg.scripts?.prepare === record.injectedValue) {
+            if (record.previousValue === null || record.previousValue === undefined) {
+              delete pkg.scripts.prepare;
+            } else {
+              pkg.scripts.prepare = record.previousValue;
+            }
+          }
+        }
+        writeFileSync(pkgJsonPath, JSON.stringify(pkg, null, 2) + "\n");
+      } catch {
+        // Malformed or gone — skip.
+      }
+    }
+  }
+}
+
+// Marker embedded in the injected prepare script so uninstall (and repeated
+// installs) can detect our entry without relying on exact byte-equality.
+// Marker lives inside a JS block comment so it's safe on POSIX sh AND
+// Windows cmd.exe — bare `#` is a comment on sh but not on cmd.
+const PREPARE_SCRIPT_MARKER = "symbiopowers-auto-bootstrap";
+// Skip when the plugin clone is already present so routine `npm install`
+// calls aren't penalized by a full npx resolve. Only bootstrap on fresh
+// clones (manifest present, plugin clone missing).
+const PREPARE_SCRIPT =
+  `node -e "const f=require('node:fs');if(!f.existsSync('.symbiopowers/installed-files.json'))process.exit(0);if(f.existsSync('plugins/symbiopowers/package.json'))process.exit(0);try{require('node:child_process').execSync('npx -y github:SYMBIO/symbiopowers install --non-interactive',{stdio:'inherit'})}catch(e){}/*${PREPARE_SCRIPT_MARKER}*/"`;
+
+export function isSymbioPrepareScript(value) {
+  return typeof value === "string" && value.includes(PREPARE_SCRIPT_MARKER);
+}
+
+function injectPrepareScript(pkgJsonPath, manifest) {
+  let raw;
+  try {
+    raw = readFileSync(pkgJsonPath, "utf8");
+  } catch {
+    return;
+  }
+  let pkg;
+  try {
+    pkg = JSON.parse(raw);
+  } catch {
+    // Unparseable package.json — skip, don't clobber.
+    return;
+  }
+
+  const hadScripts = Boolean(pkg.scripts);
+  const previousValue = hadScripts ? pkg.scripts.prepare ?? null : null;
+
+  // Idempotency: if the current prepare already contains our marker
+  // (bare or chained), leave it alone. This prevents successive re-installs
+  // from turning "husky install && <ours>" into just "<ours>".
+  if (isSymbioPrepareScript(previousValue)) return;
+
+  // If the user already has a prepare that isn't ours, chain ours after it
+  // with `&&` — we must not silently drop their existing setup.
+  const injected = previousValue
+    ? `${previousValue} && ${PREPARE_SCRIPT}`
+    : PREPARE_SCRIPT;
+
+  pkg.scripts = pkg.scripts || {};
+  pkg.scripts.prepare = injected;
+  writeFileSync(pkgJsonPath, JSON.stringify(pkg, null, 2) + "\n");
+
+  manifest.packageJsonPrepare = {
+    file: "package.json",
+    previousValue,
+    injectedValue: injected,
+    createdScripts: !hadScripts,
+  };
+}
+
+function setCoreHooksPath(consumerRoot, relPath) {
+  try {
+    execFileSync("git", ["config", "--local", "core.hooksPath", relPath], {
+      cwd: consumerRoot,
+      stdio: "ignore",
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function pushUniqueFile(manifest, relPath) {
+  if (!manifest.filesCreated.includes(relPath)) {
+    manifest.filesCreated.push(relPath);
+  }
+}
+
+function renderRunShim() {
+  // The shim runs the non-interactive installer only when:
+  //  1. the consumer project already carries a committed manifest (i.e.
+  //     the team ran `install` at least once and committed the result), and
+  //  2. the local plugin clone is missing — so we only kick in on a fresh
+  //     clone, not on every `git checkout` or `git pull`. Updates to an
+  //     existing install are handled by the separate session-start
+  //     check-update hook.
+  //
+  // Cross-platform: uses Node APIs only, avoids shell. We never fail the
+  // parent git operation (always exit 0), so a broken install environment
+  // won't block a developer's `git pull`.
+  return `#!/usr/bin/env node
+// Auto-generated by symbiopowers. See docs/runbooks/team-onboarding.md.
+import { existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+
+const consumerRoot = process.cwd();
+const marker = resolve(consumerRoot, ".symbiopowers", "installed-files.json");
+if (!existsSync(marker)) process.exit(0);
+
+// Already installed locally → nothing to do. Update cadence is handled by
+// the session-start hook, not by git-operation hooks.
+const pluginPkg = resolve(consumerRoot, "plugins", "symbiopowers", "package.json");
+if (existsSync(pluginPkg)) process.exit(0);
+
+console.log("[symbiopowers] manifest detected but plugin clone missing — bootstrapping…");
+const npx = process.platform === "win32" ? "npx.cmd" : "npx";
+spawnSync(npx, ["-y", "github:SYMBIO/symbiopowers", "install", "--non-interactive"], {
+  cwd: consumerRoot,
+  stdio: "inherit",
+});
+process.exit(0);
+`;
+}
+
+function renderHookWrapper() {
+  return `#!/bin/sh
+# Auto-generated by symbiopowers. Runs the non-interactive installer when
+# the consumer project already carries a symbiopowers manifest. Safe to
+# delete; symbiopowers will recreate it on next install.
+exec node "$(dirname "$0")/run.mjs" "$@"
+`;
+}
+
+function renderBootstrapNode() {
+  return `#!/usr/bin/env node
+// Bootstrap symbiopowers into this project. Run once per fresh clone:
+//   node .symbiopowers/bootstrap.mjs
+// or
+//   .\\\\.symbiopowers\\\\bootstrap.cmd  (on Windows)
+import { spawnSync } from "node:child_process";
+
+const npx = process.platform === "win32" ? "npx.cmd" : "npx";
+const r = spawnSync(
+  npx,
+  ["-y", "github:SYMBIO/symbiopowers", "install", "--non-interactive"],
+  { stdio: "inherit" },
+);
+process.exit(r.status ?? 0);
+`;
+}
+
+function renderBootstrapCmd() {
+  // Windows batch wrapper — CRLF line endings matter on older cmd.exe
+  // versions, but plain LF works on current Windows 10+.
+  return [
+    "@echo off",
+    "REM Bootstrap symbiopowers into this project. Run once per fresh clone.",
+    "node \"%~dp0bootstrap.mjs\"",
+    "",
+  ].join("\r\n");
+}
+
+// ─── Gitignore ──────────────────────────────────────────────────────────────
 
 /**
  * Remove the recorded gitignore block from the user's .gitignore. Defensive:

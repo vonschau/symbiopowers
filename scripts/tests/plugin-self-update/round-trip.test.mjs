@@ -123,6 +123,103 @@ describe("round-trip install → uninstall", () => {
     }
   });
 
+  it("non-interactive install: resolves platforms from manifest on re-run, skips prompts", () => {
+    seedFakePluginClone();
+
+    // First install — interactive, pre-selecting platforms.
+    runCli("install", {
+      SYMBIO_PRESELECTED_PLATFORMS: "claude-code,cursor",
+    });
+
+    // Nuke plugin clone + some side effects to simulate a fresh clone where
+    // only the manifest survived.
+    rmSync(join(consumerRoot, "plugins", "symbiopowers"), { recursive: true, force: true });
+    rmSync(join(consumerRoot, ".claude"), { recursive: true, force: true });
+    seedFakePluginClone();
+
+    // Second install — non-interactive, no SYMBIO_PRESELECTED_PLATFORMS.
+    // Should read the manifest and re-install for claude-code + cursor.
+    const out = execFileSync("node", [CLI, "install", "--non-interactive"], {
+      cwd: consumerRoot,
+      env: {
+        ...process.env,
+        SYMBIO_SKIP_COMMIT: "1",
+        SYMBIO_SKIP_PROJECT_INIT: "1",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    }).toString();
+
+    expect(out).toMatch(/source: manifest/);
+    expect(out).toMatch(/claude-code/);
+    expect(out).toMatch(/cursor/);
+    expect(existsSync(join(consumerRoot, ".claude", "settings.local.json"))).toBe(true);
+
+    // Manifest still advertises the original two platforms.
+    const manifest = JSON.parse(
+      readFileSync(join(consumerRoot, ".symbiopowers", "installed-files.json"), "utf8"),
+    );
+    expect(manifest.platforms).toEqual(["claude-code", "cursor"]);
+  });
+
+  it("non-interactive install with package.json: injects prepare script + sets core.hooksPath", () => {
+    writeFileSync(
+      join(consumerRoot, "package.json"),
+      JSON.stringify({ name: "consumer", version: "0.0.1" }, null, 2),
+    );
+    seedFakePluginClone();
+
+    runCli("install", {
+      SYMBIO_PRESELECTED_PLATFORMS: "claude-code",
+    });
+
+    const pkg = JSON.parse(readFileSync(join(consumerRoot, "package.json"), "utf8"));
+    expect(pkg.scripts?.prepare).toBeTruthy();
+    expect(pkg.scripts.prepare).toMatch(/symbiopowers-auto-bootstrap/);
+
+    const hooksPath = execFileSync(
+      "git",
+      ["config", "--local", "--get", "core.hooksPath"],
+      { cwd: consumerRoot },
+    ).toString().trim();
+    expect(hooksPath).toBe(".symbiopowers/git-hooks");
+
+    expect(existsSync(join(consumerRoot, ".symbiopowers", "git-hooks", "post-checkout"))).toBe(true);
+    expect(existsSync(join(consumerRoot, ".symbiopowers", "git-hooks", "post-merge"))).toBe(true);
+    expect(existsSync(join(consumerRoot, ".symbiopowers", "git-hooks", "run.mjs"))).toBe(true);
+
+    // Uninstall should restore package.json (no prepare, no scripts block).
+    runCli("uninstall");
+
+    const pkgAfter = JSON.parse(readFileSync(join(consumerRoot, "package.json"), "utf8"));
+    expect(pkgAfter.scripts).toBeUndefined();
+
+    // core.hooksPath should be unset.
+    let hookAfter = "";
+    try {
+      hookAfter = execFileSync(
+        "git",
+        ["config", "--local", "--get", "core.hooksPath"],
+        { cwd: consumerRoot, stdio: ["ignore", "pipe", "ignore"] },
+      ).toString().trim();
+    } catch {
+      // git exit 1 = key missing = success.
+    }
+    expect(hookAfter).toBe("");
+  });
+
+  it("non-interactive install without package.json: writes bootstrap.mjs + bootstrap.cmd", () => {
+    seedFakePluginClone();
+
+    runCli("install", {
+      SYMBIO_PRESELECTED_PLATFORMS: "claude-code",
+    });
+
+    expect(existsSync(join(consumerRoot, ".symbiopowers", "bootstrap.mjs"))).toBe(true);
+    expect(existsSync(join(consumerRoot, ".symbiopowers", "bootstrap.cmd"))).toBe(true);
+    // No package.json was created by the installer.
+    expect(existsSync(join(consumerRoot, "package.json"))).toBe(false);
+  });
+
   it("AC9: uninstall restores the user's original .codex/hooks.json from backup", () => {
     // Pre-seed a non-symbiopowers .codex/hooks.json.
     mkdirSync(join(consumerRoot, ".codex"));

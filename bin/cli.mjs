@@ -17,6 +17,9 @@ import {
   removeJsonKeys,
   restoreBackups,
   removeGitignoreBlock,
+  resolveNonInteractivePlatforms,
+  installBootstrapHook,
+  uninstallBootstrapHook,
 } from "./lib/installer.mjs";
 import { diagnoseEnvironment } from "./lib/doctor.mjs";
 import { rmSync, existsSync as fsExists } from "node:fs";
@@ -490,6 +493,12 @@ async function runUninstall() {
   if (manifest.geminiExtension) {
     console.log(`    ${dim("gemini extension:")} symbiopowers`);
   }
+  if (manifest.gitConfig?.coreHooksPath) {
+    console.log(`    ${dim("git config:")} --unset core.hooksPath (if still ${manifest.gitConfig.coreHooksPath})`);
+  }
+  if (manifest.packageJsonPrepare) {
+    console.log(`    ${dim("package.json:")} revert "scripts.prepare" auto-bootstrap entry`);
+  }
   console.log();
   console.log(dim("  The following are kept intact: docs/, CLAUDE.md, AGENTS.md.\n"));
 
@@ -509,6 +518,11 @@ async function runUninstall() {
 
   // 3. Restore or delete replaced files.
   restoreBackups(TARGET, manifest);
+
+  // 3b. Reverse bootstrap hook side effects: git config + package.json
+  // prepare script. Runs after restoreBackups so the unset happens before
+  // we potentially prune an empty .symbiopowers/ dir below.
+  uninstallBootstrapHook(TARGET, manifest);
 
   // 4. Gemini extension.
   if (manifest.geminiExtension) {
@@ -533,6 +547,10 @@ async function runUninstall() {
   try { rmSync(markerPath, { force: true }); } catch {}
   try { rmSync(manifestPath, { force: true }); } catch {}
   try { rmSync(join(symbiopowersDir, "backups"), { recursive: true, force: true }); } catch {}
+  // git-hooks/ (wrappers + run.mjs shim) + bootstrap script fallback files
+  // are tracked in manifest.filesCreated, so their files are already gone.
+  // Remove the now-empty directories so the parent dir can collapse.
+  try { rmSync(join(symbiopowersDir, "git-hooks"), { recursive: true, force: true }); } catch {}
   // If the dir is now empty, remove it. If the user put something there,
   // leave it.
   try {
@@ -550,6 +568,17 @@ async function runUninstall() {
 
 // ─── Main ────────────────────────────────────────────────────────────────────
 
+function parseInstallFlags(argv) {
+  const flags = { nonInteractive: false };
+  for (const arg of argv) {
+    if (arg === "--non-interactive" || arg === "--yes" || arg === "-y" || arg === "--ci") {
+      flags.nonInteractive = true;
+    }
+  }
+  if (process.env.SYMBIO_NON_INTERACTIVE) flags.nonInteractive = true;
+  return flags;
+}
+
 async function main() {
   const command = process.argv[2];
 
@@ -561,13 +590,16 @@ async function main() {
   if (command !== "install") {
     console.log(bold("\n  symbiopowers\n"));
     console.log("  Usage:");
-    console.log(`    ${cyan("npx symbiopowers install")}    — install into current project`);
-    console.log(`    ${cyan("npx symbiopowers uninstall")}  — remove the plugin (leaves docs/ intact)\n`);
+    console.log(`    ${cyan("npx symbiopowers install")}               — install into current project`);
+    console.log(`    ${cyan("npx symbiopowers install --non-interactive")}  — unattended install (CI, auto-bootstrap)`);
+    console.log(`    ${cyan("npx symbiopowers uninstall")}              — remove the plugin (leaves docs/ intact)\n`);
     process.exit(0);
   }
 
+  const flags = parseInstallFlags(process.argv.slice(3));
+
   console.log(bold("\n  symbiopowers installer\n"));
-  console.log(dim(`  Target: ${TARGET}\n`));
+  console.log(dim(`  Target: ${TARGET}${flags.nonInteractive ? "  (non-interactive)" : ""}\n`));
 
   if (!isGitRepo()) {
     console.log(red("  Error: current directory is not a git repository."));
@@ -614,12 +646,32 @@ async function main() {
     process.exit(1);
   }
 
-  // Platform selection — an env var lets tests bypass the interactive prompt.
+  // Platform selection. Priority:
+  //   1. SYMBIO_PRESELECTED_PLATFORMS env (tests)
+  //   2. --non-interactive flag (auto-bootstrap + CI): resolve from existing
+  //      manifest, else from detected CLIs
+  //   3. interactive checkbox prompt
   let selected;
   if (process.env.SYMBIO_PRESELECTED_PLATFORMS) {
     selected = process.env.SYMBIO_PRESELECTED_PLATFORMS.split(",")
       .map((s) => s.trim())
       .filter((s) => s && Object.prototype.hasOwnProperty.call(platforms, s));
+  } else if (flags.nonInteractive) {
+    const resolved = resolveNonInteractivePlatforms(
+      TARGET,
+      diag.platformTools,
+      Object.keys(platforms),
+    );
+    for (const w of resolved.warnings) console.log(yellow(`  ${w}`));
+    selected = resolved.platforms;
+    if (selected.length === 0) {
+      console.log(yellow("\n  No platforms to install for "
+        + "(no previous install manifest and no platform CLIs detected on PATH)."));
+      console.log(dim("  Install at least one supported CLI (claude, cursor-agent, codex, gemini) "
+        + "then re-run.\n"));
+      process.exit(0); // exit 0 so auto-bootstrap in fresh envs doesn't fail CI
+    }
+    console.log(dim(`  Selected platforms (source: ${resolved.source}): ${selected.join(", ")}\n`));
   } else {
     selected = await checkbox({
       message: "Select platforms to install for:",
@@ -660,6 +712,23 @@ async function main() {
   // Update .gitignore
   updateGitignore(manifest);
 
+  // Bootstrap hook — git hooks + optional package.json prepare so fresh
+  // clones of the consumer project auto-install without user action.
+  try {
+    const boot = installBootstrapHook(TARGET, manifest);
+    if (boot.mode === "prepare") {
+      console.log(green("  Registered prepare npm script for auto-bootstrap on clone"));
+    } else {
+      console.log(green("  Wrote .symbiopowers/bootstrap.mjs (+ bootstrap.cmd) for manual onboarding"));
+    }
+    if (!boot.hooksConfigured) {
+      console.log(yellow("  Could not set core.hooksPath — auto-bootstrap via git hooks disabled"));
+    }
+  } catch (err) {
+    console.log(yellow(`  Bootstrap hook setup failed: ${err.message}`));
+    console.log(dim("  Install succeeded; teammates will need to run install manually.\n"));
+  }
+
   // Version marker — reads tag + sha from the cloned plugin and writes
   // .symbiopowers/version.json in the consumer project.
   const clonedPluginDir = join(TARGET, PLUGIN_DIR);
@@ -673,12 +742,17 @@ async function main() {
   // Commit installation files
   console.log(bold("\n  Installation complete!\n"));
 
-  const shouldCommit = process.env.SYMBIO_SKIP_COMMIT
-    ? false
-    : await confirm({
-        message: "Commit the installation files?",
-        default: true,
-      });
+  let shouldCommit;
+  if (process.env.SYMBIO_SKIP_COMMIT) {
+    shouldCommit = false;
+  } else if (flags.nonInteractive) {
+    shouldCommit = true;
+  } else {
+    shouldCommit = await confirm({
+      message: "Commit the installation files?",
+      default: true,
+    });
+  }
 
   if (shouldCommit) {
     try {
@@ -693,10 +767,16 @@ async function main() {
     }
   }
 
-  // Run project-init automatically (skippable for test harnesses).
-  if (!process.env.SYMBIO_SKIP_PROJECT_INIT) {
+  // Run project-init automatically. Skipped in non-interactive mode (the
+  // caller is usually a git hook / npm prepare on a teammate's machine —
+  // they shouldn't have a 5-minute Claude/Cursor CLI run surprise them)
+  // and in test harnesses.
+  if (!process.env.SYMBIO_SKIP_PROJECT_INIT && !flags.nonInteractive) {
     console.log(bold("  Initializing knowledge base...\n"));
     runProjectInit(selected);
+  } else if (flags.nonInteractive) {
+    console.log(dim("  Skipping project-init in non-interactive mode. "
+      + "Run /symbiopowers:project-init manually if this is a fresh project.\n"));
   }
 }
 
