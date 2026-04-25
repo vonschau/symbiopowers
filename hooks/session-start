@@ -84,7 +84,7 @@ if [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
   printf '{"additional_context":"%s"}\n' "$content"
 elif [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && [ -z "${COPILOT_CLI:-}" ]; then
   printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$content"
-elif [ -n "${CODEX_PLUGIN_ROOT:-}" ] || [ -n "${CODEX_SESSION_ID:-}" ]; then
+elif [ -n "${CODEX_PLUGIN_ROOT:-}" ] || [ -n "${CODEX_SESSION_ID:-}" ] || [ -n "${CODEX_THREAD_ID:-}" ]; then
   printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$content"
 else
   printf '{"additionalContext":"%s"}\n' "$content"

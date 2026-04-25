@@ -27,7 +27,7 @@ Already auto-covered by `scripts/tests/plugin-self-update/session-start-hook.tes
 npm --prefix scripts test
 ```
 
-Expected: all tests green; `scripts/tests/triage-hook/hook-output.test.mjs` asserts the Claude-branch output shape.
+Expected: all tests green; `scripts/tests/triage-hook/hook-output.test.mjs` asserts the Claude-branch output shape and the Codex Desktop `CODEX_THREAD_ID` output shape.
 
 ## Cursor
 
@@ -43,6 +43,10 @@ cursor-agent -p 'help me design a caching layer' --force
 If the classification rule doesn't reach the model, the reply will look "naked" (no announcement, no skill invocation). That's a FAIL — the hook's `additional_context` channel for Cursor is broken in this release. Document the failure in the retrospective and either rollback or fix forward.
 
 ## Codex
+
+Codex Desktop JSON-shape coverage is included in `scripts/tests/triage-hook/hook-output.test.mjs` via `CODEX_THREAD_ID`. `scripts/tests/triage-hook/wiring-removed.test.mjs` also verifies that `.codex/hooks.json` resolves `plugins/symbiopowers` from a nested working directory, runs the hook from the project root, and uses `hooks/codex-run` to export `CODEX_PLUGIN_ROOT` even when the hook environment starts without Codex marker variables. This protects sessions opened from paths like `frontend/`.
+
+Use the CLI smoke-test below to verify platform consumption outside that harness.
 
 ```bash
 codex exec --full-auto 'help me design a caching layer'

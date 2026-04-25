@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "./hooks/session-start",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" && ./plugins/symbiopowers/hooks/codex-run session-start",
             "timeout": 30
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "./hooks/guard-baseline",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" && ./plugins/symbiopowers/hooks/codex-run guard-baseline",
             "timeout": 5
           }
         ]

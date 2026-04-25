@@ -155,6 +155,22 @@ describe.skipIf(process.platform === "win32")(
       expect(out).not.toContain("systemMessage");
     });
 
+    it("Codex Desktop branch — CODEX_THREAD_ID emits hookSpecificOutput", () => {
+      const pluginRoot = buildFakePlugin();
+      const consumer = makeInitializedConsumer();
+
+      const out = runHook({
+        pluginRoot,
+        cwd: consumer,
+        env: { CODEX_THREAD_ID: "test-thread" },
+      });
+
+      JSON.parse(out);
+      expect(out).toContain("hookSpecificOutput");
+      expect(out).toContain("additionalContext");
+      expect(out).not.toContain("systemMessage");
+    });
+
     it("Fallback branch — no platform env var set", () => {
       const pluginRoot = buildFakePlugin();
       const consumer = makeInitializedConsumer();

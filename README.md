@@ -372,7 +372,17 @@ ln -s "$(pwd)/plugins/symbiopowers" ~/.cursor/plugins/local/symbiopowers
 
 The `npx github:SYMBIO/symbiopowers install` flow does this automatically.
 
-#### Codex (Desktop App)
+#### Codex (Desktop App and CLI)
+
+Recommended:
+
+```bash
+npx github:SYMBIO/symbiopowers install
+# Select Codex.
+```
+
+The installer creates the workspace marketplace file, clones the plugin into
+`plugins/symbiopowers`, and writes `.codex/hooks.json`.
 
 **Option A — Workspace plugin (per-repo):**
 
@@ -399,7 +409,14 @@ cat > .agents/plugins/marketplace.json << 'EOF'
 }
 EOF
 git clone https://github.com/SYMBIO/symbiopowers.git plugins/symbiopowers
+mkdir -p .codex
+cp plugins/symbiopowers/hooks/hooks-codex.json .codex/hooks.json
 ```
+
+The workspace hooks template invokes `plugins/symbiopowers/hooks/codex-run`.
+That dispatcher sets `CODEX_PLUGIN_ROOT` for the hook process before calling
+`session-start`, so Codex Desktop and Codex CLI receive the required
+`hookSpecificOutput` JSON even when Codex does not inject plugin env vars.
 
 **Option B — User-level plugin (all repos):**
 
@@ -409,10 +426,39 @@ mkdir -p ~/.agents/plugins
 # Add to ~/.agents/plugins/marketplace.json
 ```
 
-After installation, copy the hooks config to your project:
-```bash
-mkdir -p .codex
-cp plugins/symbiopowers/hooks/hooks-codex.json .codex/hooks.json
+For a user-level plugin install, each project still needs `.codex/hooks.json`
+because Codex reads hooks at repo level. Point those commands at the user-level
+dispatcher instead:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" && \"$HOME/.codex/plugins/symbiopowers/hooks/codex-run\" session-start",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" && \"$HOME/.codex/plugins/symbiopowers/hooks/codex-run\" guard-baseline",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
 ```
 
 #### Gemini CLI

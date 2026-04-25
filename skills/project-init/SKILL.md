@@ -244,14 +244,14 @@ Create `.claude/settings.json` in the project root. This registers hooks that en
 ```json
 {
   "hooks": {
-    "UserPromptSubmit": [
+    "SessionStart": [
       {
         "matcher": "",
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PLUGIN_ROOT/hooks/evaluate-skills\"",
-            "timeout": 10000
+            "command": "\"$CLAUDE_PLUGIN_ROOT/hooks/session-start\"",
+            "timeout": 30000
           }
         ]
       }
@@ -274,7 +274,13 @@ Create `.claude/settings.json` in the project root. This registers hooks that en
 
 If Cursor is detected (`.cursor/` or `.cursor-plugin/` directory exists), also create `.cursor/rules/symbiopowers.mdc` with a rule that references the CLAUDE.md workflow and points to the knowledge base.
 
-Also create `.codex/hooks.json` for Codex support. Codex uses the same event names as Claude Code:
+Also create `.codex/hooks.json` for Codex support. Codex reads this file as
+repo-level hook wiring, so the config must not depend on Codex injecting
+`CODEX_PLUGIN_ROOT`. Use the project-local `hooks/codex-run` dispatcher created
+by `npx github:SYMBIO/symbiopowers install`; it resolves the plugin root from
+its own path and exports `CODEX_PLUGIN_ROOT` before invoking the real hook. If
+`plugins/symbiopowers/` is missing, run the installer first or write equivalent
+absolute-path commands to the loaded plugin root's `hooks/codex-run`.
 
 ```json
 {
@@ -285,20 +291,8 @@ Also create `.codex/hooks.json` for Codex support. Codex uses the same event nam
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CODEX_PLUGIN_ROOT/hooks/session-start\"",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" && ./plugins/symbiopowers/hooks/codex-run session-start",
             "timeout": 30
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$CODEX_PLUGIN_ROOT/hooks/evaluate-skills\"",
-            "timeout": 10
           }
         ]
       }
@@ -309,7 +303,7 @@ Also create `.codex/hooks.json` for Codex support. Codex uses the same event nam
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CODEX_PLUGIN_ROOT/hooks/guard-baseline\"",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" && ./plugins/symbiopowers/hooks/codex-run guard-baseline",
             "timeout": 5
           }
         ]
@@ -322,7 +316,7 @@ Also create `.codex/hooks.json` for Codex support. Codex uses the same event nam
 **Note:** Codex timeouts are in seconds (not milliseconds). Codex reads hooks from `.codex/hooks.json` at the repo level.
 
 This ensures:
-- **Every user message** triggers a skill evaluation checklist before the agent responds
+- **Every session start** injects the lightweight skill classifier before the agent responds
 - **git commit/push on main/master/test** is deterministically blocked (exit code 2)
 
 **Platform hook event mapping:**
@@ -330,7 +324,7 @@ This ensures:
 | Event | Claude Code | Cursor | Codex |
 |-------|-------------|--------|-------|
 | Session start | `SessionStart` | `sessionStart` | `SessionStart` |
-| User prompt | `UserPromptSubmit` | `beforeSubmitPrompt` | `UserPromptSubmit` |
+| User prompt | n/a (SessionStart classifier) | n/a (sessionStart classifier) | n/a (SessionStart classifier) |
 | Before tool | `PreToolUse` | `preToolUse` | `PreToolUse` |
 
 ## Phase R: Refresh mode (when docs/_index.md already exists)
@@ -362,8 +356,8 @@ Run the same Phase 2 scan steps. Compare findings against what's already documen
 
 ### R4: Verify settings
 
-1. Check `.claude/settings.json` exists and contains the UserPromptSubmit and PreToolUse hooks per Phase 4b. If missing or outdated, create/update it.
-2. Check `.codex/hooks.json` exists with SessionStart, UserPromptSubmit, and PreToolUse hooks. If missing or outdated, create/update it.
+1. Check `.claude/settings.json` exists and contains the SessionStart and PreToolUse hooks per Phase 4b. If missing or outdated, create/update it.
+2. Check `.codex/hooks.json` exists with SessionStart and PreToolUse hooks. If missing or outdated, create/update it.
 3. Check `.cursor/rules/` or equivalent Cursor config exists if this is also a Cursor project. If `.cursor-plugin` or `.cursor` directory exists, ensure rules are consistent.
 
 ### R5: Report
@@ -393,7 +387,7 @@ Before finishing, verify:
 - [ ] Every file has valid YAML frontmatter
 - [ ] No file exceeds 500 lines
 - [ ] Project `CLAUDE.md` references `docs/_index.md`
-- [ ] `.claude/settings.json` exists with UserPromptSubmit and PreToolUse hooks
+- [ ] `.claude/settings.json` exists with SessionStart and PreToolUse hooks
 - [ ] All discovered commands are documented and tested for correctness
 
 ## Phase 5: Branch, commit, and PR
