@@ -3,7 +3,7 @@
 **symbiopowers** is an enterprise-oriented orchestration layer for AI coding agents. It does two things:
 
 1. **Orchestrates agent workflows** — rules (`AGENTS.md`), manifest (`orchestrator-manifest.yaml`), skills, gate/pillar agents, and hooks enforce disciplined development: brainstorm → spec → plan → TDD → execution → review → validation → retrospective.
-2. **Builds a living knowledge base** — the `docs/` directory is a continuously maintained project context that any AI agent can read. After every code change, the `context-keeper` agent checks what needs updating.
+2. **Builds a living knowledge base** — the `docs/` directory is a continuously maintained project context that any AI agent can read. The `context-keeper` agent is dispatched as a mandatory step of the branch-finishing skill (and ad-hoc mid-branch on structural changes) to keep `docs/` in sync with the code.
 
 Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and compatible setups). One repo, one source of truth for how agents behave.
 
@@ -23,9 +23,7 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 
 6. **Validation wall (profile B)** — `validation-aggregator` coordinates pillar reviews (concurrency cap, deduplication, confidence thresholds). Five pillar agents under `agents/pillars/`.
 
-7. **Context update** — After every code change, `context-keeper` (via `post_edit` hook) scans what changed and updates the relevant `docs/` files: architecture, tech-stack, domain glossary, ADRs, etc.
-
-8. **Branch completion** — `finishing-a-development-branch` runs the end-of-branch checklist. `verification-before-completion` gates claims with fresh evidence. `compound-retrospective` captures lessons and proposes policy diffs.
+7. **Branch completion** — `finishing-a-development-branch` runs the end-of-branch checklist: tests → base branch → PR workflow → verify result → **Step 6: context-keeper sweep** (diff the branch against baseline, update `docs/` for architecture, tech-stack, domain glossary, ADRs, etc.) → **Step 7: compound-retrospective** (lessons to `docs/solutions/`). `verification-before-completion` gates intermediate claims with fresh evidence; mid-branch context-keeper dispatches are encouraged whenever a change visibly alters architecture, public APIs, or terminology.
 
 ---
 
@@ -37,7 +35,7 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 | `orchestrator-manifest.yaml` | Single source of truth: baselines, prefixes, profile, limits, thresholds, agent paths |
 | `skills/` | All Symbio skills (15 total) |
 | `agents/` | Context keeper, code reviewer, gate agents, pillar agents |
-| `hooks/HOOKS.md` | Cross-platform hook intents (pre_write, post_edit, pre_commit, post_implement) |
+| `hooks/HOOKS.md` | Cross-platform hook intents (pre_write, post_edit, pre_commit, post_implement) and how each is realized (some are wired, some live as skill checklists — see the doc) |
 | `vendor/` | **Gitignored.** Clone [superpowers](https://github.com/obra/superpowers) and [BMAD](https://github.com/bmad-code-org/BMAD-METHOD) here locally for reference |
 | `scripts/` | Sync script + tests |
 | `platforms/` | Per-IDE integration notes and sync artifacts |
@@ -85,7 +83,7 @@ Target environments: **Cursor**, **Claude Code**, **Codex**, **Gemini CLI** (and
 
 | Agent | Role |
 |-------|------|
-| `context-keeper` | After every code change (post_edit hook): scans changes, maps to docs/ sections, updates knowledge base |
+| `context-keeper` | Dispatched as Step 6 of `finishing-a-development-branch` (and ad-hoc mid-branch on structural changes): diffs the branch against baseline, maps changes to `docs/` sections, updates the knowledge base |
 
 ### Code reviewer
 
@@ -137,8 +135,7 @@ flowchart TD
         WT -.-> EP
     end
 
-    EXEC --> CTX[context-keeper<br/>Update docs/ after changes]
-    CTX --> REVIEW[requesting-code-review<br/>→ code-reviewer<br/>→ receiving-code-review]
+    EXEC --> REVIEW[requesting-code-review<br/>→ code-reviewer<br/>→ receiving-code-review]
 
     REVIEW --> VALIDATE
 
@@ -155,7 +152,8 @@ flowchart TD
 
     VALIDATE --> VERIFY[verification-before-completion<br/>Evidence gate]
     VERIFY --> FINISH[finishing-a-development-branch<br/>Tests → PR ready → merge]
-    FINISH --> RETRO[compound-retrospective<br/>Lessons → docs/solutions/]
+    FINISH --> CTX[Step 6: context-keeper<br/>Sweep docs/ against branch diff]
+    CTX --> RETRO[Step 7: compound-retrospective<br/>Lessons → docs/solutions/]
     RETRO --> DONE([Done])
 
     style START fill:#4CAF50,color:#fff
@@ -177,8 +175,7 @@ flowchart TD
     REGTEST --> FIX[debugging Phase 2<br/>Minimal fix — GREEN]
     FIX --> VERIFY{verification-before-completion<br/>Evidence gate}
     VERIFY -- fail --> REPRO
-    VERIFY -- pass --> CTX[context-keeper<br/>Update docs/]
-    CTX --> FINISH[finishing-a-development-branch<br/>PR → merge]
+    VERIFY -- pass --> FINISH[finishing-a-development-branch<br/>PR → merge → Step 6 context-keeper<br/>→ Step 7 compound-retrospective]
     FINISH --> DONE([Done])
 
     style BUG fill:#f44336,color:#fff
@@ -196,8 +193,7 @@ flowchart TD
     REVIEWER --> REC[receiving-code-review<br/>Restate → Check → Evaluate]
     REC --> DECIDE{Changes needed?}
     DECIDE -- yes --> IMPL[Implement feedback<br/>+ test-driven-development]
-    IMPL --> CTX[context-keeper<br/>Update docs/]
-    CTX --> REQ
+    IMPL --> REQ
     DECIDE -- no --> VALIDATE
 
     subgraph VALIDATE [Validation wall]
@@ -222,7 +218,7 @@ flowchart TD
 
 ## Knowledge base (`docs/`)
 
-The `docs/` directory is a living, continuously maintained knowledge base. Every AI agent reads `docs/_index.md` as its first orientation step. After every code change, `context-keeper` checks what needs updating.
+The `docs/` directory is a living, continuously maintained knowledge base. Every AI agent reads `docs/_index.md` as its first orientation step. The `context-keeper` agent keeps it in sync — dispatched as Step 6 of `finishing-a-development-branch` against the full branch diff, plus ad-hoc mid-branch whenever a change visibly alters architecture, public APIs, or terminology.
 
 ```
 docs/
@@ -529,7 +525,7 @@ This will:
 4. **Create/update** the project's `CLAUDE.md` with references to the knowledge base
 5. **Commit** everything on `feature/symbiopowers-init` branch with a draft PR
 
-After initialization, every code change triggers the `context-keeper` agent to check if docs need updating.
+After initialization, the `context-keeper` agent keeps `docs/` in sync — invoked automatically as Step 6 of `finishing-a-development-branch` whenever a working branch is closed, and on demand any time a change visibly alters architecture, APIs, or terminology.
 
 > **Note:** Auto-initialization on session start is supported but depends on Claude Code plugin hook support ([#16538](https://github.com/anthropics/claude-code/issues/16538)). If auto-init doesn't trigger, use the manual command above.
 

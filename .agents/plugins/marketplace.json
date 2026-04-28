@@ -1,0 +1,15 @@
+{
+  "name": "symbiopowers-marketplace",
+  "plugins": [
+    {
+      "name": "symbiopowers",
+      "source": {
+        "source": "local",
+        "path": "./plugins/symbiopowers"
+      },
+      "policy": {
+        "installation": "AVAILABLE"
+      }
+    }
+  ]
+}

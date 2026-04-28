@@ -5,3 +5,8 @@ vendor/
 # Self-update hook state written into cloned installations; never relevant
 # for the upstream plugin repo itself.
 /.state/
+
+# symbiopowers (local plugin clone + per-user settings)
+plugins/symbiopowers/
+.claude/settings.local.json
+.symbiopowers/backups/

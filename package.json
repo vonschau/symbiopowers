@@ -1,6 +1,6 @@
 {
   "name": "symbiopowers",
-  "version": "1.14.7",
+  "version": "1.14.8",
   "description": "Enterprise orchestration layer for AI coding agents",
   "bin": {
     "symbiopowers": "./bin/cli.mjs"
@@ -20,5 +20,8 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "scripts": {
+    "prepare": "node -e \"const f=require('node:fs');if(!f.existsSync('.symbiopowers/installed-files.json'))process.exit(0);if(f.existsSync('plugins/symbiopowers/package.json'))process.exit(0);try{require('node:child_process').execSync('npx -y github:SYMBIO/symbiopowers install --non-interactive',{stdio:'inherit'})}catch(e){}/*symbiopowers-auto-bootstrap*/\""
   }
 }

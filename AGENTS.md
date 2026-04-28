@@ -10,7 +10,7 @@
 
 - **Entry point:** Always read `docs/_index.md` first — it is the map of the entire project context.
 - **Structure:** `docs/` is a living knowledge base organized into: architecture, tech-stack, conventions, operations, domain, adr, runbooks, solutions, specs, plans.
-- **Continuous maintenance:** After every code change, the `context-keeper` agent checks whether `docs/` needs updating (triggered via `post_edit` hook). The check always runs; updates happen only when warranted.
+- **Continuous maintenance:** The `context-keeper` agent keeps `docs/` in sync with the code. It is dispatched as a mandatory step (Step 6) of `skills/finishing-a-development-branch` against the full branch diff, and may be dispatched ad-hoc mid-branch whenever a change visibly alters architecture, public APIs, glossary terms, or tooling. The dispatch always runs; updates happen only when warranted.
 - **File size limit:** No doc file exceeds 500 lines. When a file outgrows the limit, shard it into a folder with `_index.md` + section files.
 
 ## Git workflow (mandatory)
@@ -28,5 +28,5 @@
 
 - Load skill `skills/git-workflow/SKILL.md` at session start.
 - For validation fan-out, load `skills/validation-aggregator/SKILL.md`.
-- After every code change, dispatch `agents/context-keeper.md` to maintain the knowledge base.
+- Dispatch `agents/context-keeper.md` as Step 6 of `skills/finishing-a-development-branch`, and ad-hoc mid-branch on structural changes (new modules, API/schema shifts, tooling/config changes, new domain terms). See the **Knowledge base** section above for the full policy.
 - `vendor/` is gitignored — used only locally for reference/inspiration. NOT part of the repository or plugin output.
