@@ -17,7 +17,9 @@ Before any file write or reasoning-heavy step:
 
    Do NOT proceed on a baseline branch.
 
-2. **Deep context** (non-trivial prompts only): dispatch the `context-loader` subagent via the `Agent` tool, passing the user's verbatim prompt. Wait for the returned context pack. Treat its excerpts as your working knowledge-base context for the rest of this skill. If the pack is marked `Trivial: yes`, proceed without KB context.
+2. **Deep context** (always): dispatch the `context-loader` subagent via the `Agent` tool, passing the user's verbatim prompt. Wait for the returned context pack. Treat its excerpts as your working knowledge-base context for the rest of this skill.
+
+   The dispatch is **unconditional**. The skip decision belongs to `context-loader` itself — its triviality gate (`agents/context-loader.md`, Step 1: ≤5 words + no action keyword, or pure acknowledgment, or pure meta-question) returns a `Trivial: yes` pack cheaply when warranted. Do not pre-judge triviality from the caller side; "I already loaded context earlier in the session" or "this seems like a small change" is **not** valid grounds to skip. If the returned pack is marked `Trivial: yes`, proceed without KB context.
 
 ## Overview
 

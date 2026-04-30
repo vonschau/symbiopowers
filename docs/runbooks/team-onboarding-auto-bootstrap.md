@@ -1,9 +1,10 @@
 ---
 status: active
-last_verified: 2026-04-23
+last_verified: 2026-04-30
 related:
   - ../../README.md
   - ./onboarding.md
+  - ../solutions/2026-04-30-prepare-script-recursion-loop.md
 ---
 
 # Team onboarding — auto-bootstrap on clone

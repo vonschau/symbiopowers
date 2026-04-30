@@ -9,4 +9,10 @@ vendor/
 # symbiopowers (local plugin clone + per-user settings)
 plugins/symbiopowers/
 .claude/settings.local.json
-.symbiopowers/backups/
+
+# Dogfooding artifacts: when we run `symbiopowers install` inside the upstream
+# repo itself, the installer drops manifest + git-hooks here. These must NOT
+# be committed: a tracked `.symbiopowers/installed-files.json` makes every
+# `npx github:SYMBIO/symbiopowers install` recurse forever via the auto-
+# bootstrap prepare script. See docs/solutions/2026-04-30-prepare-script-recursion-loop.md.
+.symbiopowers/

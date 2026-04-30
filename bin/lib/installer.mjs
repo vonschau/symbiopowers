@@ -345,6 +345,24 @@ export function resolveNonInteractivePlatforms(
  *              hooksConfigured: boolean }}
  */
 export function installBootstrapHook(consumerRoot, manifest) {
+  // Refuse to install bootstrap hooks inside the symbiopowers upstream repo
+  // itself. The auto-bootstrap recurses forever there: npm preparing the git
+  // dep runs the injected prepare → spawns `npx -y github:SYMBIO/symbiopowers
+  // install` → clones again → runs prepare again. Same trap fires via the
+  // post-checkout / post-merge git hooks. See
+  // docs/solutions/2026-04-30-prepare-script-recursion-loop.md.
+  const rootPkgPath = join(consumerRoot, "package.json");
+  if (existsSync(rootPkgPath)) {
+    try {
+      const rootPkg = JSON.parse(readFileSync(rootPkgPath, "utf8"));
+      if (rootPkg?.name === "symbiopowers") {
+        return { mode: "skipped-self", hooksConfigured: false };
+      }
+    } catch {
+      // Unparseable package.json — fall through; nothing to compare.
+    }
+  }
+
   const hooksDir = join(consumerRoot, ".symbiopowers", "git-hooks");
   mkdirSync(hooksDir, { recursive: true });
 
@@ -491,6 +509,12 @@ function injectPrepareScript(pkgJsonPath, manifest) {
     // Unparseable package.json — skip, don't clobber.
     return;
   }
+
+  // Refuse to inject into the symbiopowers upstream repo itself. Otherwise the
+  // self-bootstrap recurses forever: npm preparing the git dep runs the
+  // injected prepare, which spawns `npx -y github:SYMBIO/symbiopowers install`,
+  // which clones again and runs prepare again, and so on.
+  if (pkg.name === "symbiopowers") return;
 
   const hadScripts = Boolean(pkg.scripts);
   const previousValue = hadScripts ? pkg.scripts.prepare ?? null : null;
